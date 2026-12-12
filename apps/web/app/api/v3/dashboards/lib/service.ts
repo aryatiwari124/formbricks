@@ -196,7 +196,7 @@ export const duplicateDashboardRow = ({
         widgets: {
           create: source.widgets.map((widget, order) => ({
             chartId: widget.chartId,
-            layout: (widget.layout ?? {}) as Prisma.InputJsonValue,
+            layout: widget.layout ?? {},
             order,
           })),
         },

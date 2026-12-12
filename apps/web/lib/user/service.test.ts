@@ -43,7 +43,7 @@ describe("User Service", () => {
     locale: "en-US" as TUserLocale,
     lastLoginAt: new Date(),
     isActive: true,
-  } as Prisma.UserGetPayload<object>;
+  } as unknown as Prisma.UserGetPayload<object>;
 
   describe("getUser", () => {
     test("should return user when found", async () => {

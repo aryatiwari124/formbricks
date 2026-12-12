@@ -1,6 +1,10 @@
 import { createId } from "@paralleldrive/cuid2";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { prisma } from "@formbricks/database";
+import type { TActionClassNoCodeConfig } from "@formbricks/types/action-classes";
+import type { TBaseFilter, TSegmentConnector } from "@formbricks/types/segment";
+import type { TSurveyBlock, TSurveyBlockLogic } from "@formbricks/types/surveys/blocks";
+import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import { exportSurveyOperation } from "@/app/api/internal/surveys/[surveyId]/export/lib/operations";
 import { streamSurveyImport } from "@/app/api/internal/surveys/import/lib/operations";
 import type { TV3AuditLog } from "@/app/api/v3/lib/types";
@@ -105,16 +109,19 @@ let exportedFile: Record<string, unknown>;
 const ENDING_ID = createId();
 const BLOCK_ID = createId();
 const VARIABLE_ID = createId();
-const PRICING_CONFIG = { type: "pageView", urlFilters: [{ rule: "contains", value: "/pricing" }] };
+const PRICING_CONFIG: TActionClassNoCodeConfig = {
+  type: "pageView",
+  urlFilters: [{ rule: "contains", value: "/pricing" }],
+};
 
-const BLOCKS = [
+const BLOCKS: TSurveyBlock[] = [
   {
     id: BLOCK_ID,
     name: "Block 1",
     elements: [
       {
         id: "satisfaction",
-        type: "openText",
+        type: TSurveyElementTypeEnum.OpenText,
         headline: { default: "What should we improve?", "de-DE": "Was sollen wir verbessern?" },
         required: true,
         inputType: "text",
@@ -123,7 +130,7 @@ const BLOCKS = [
       },
       {
         id: "nps",
-        type: "nps",
+        type: TSurveyElementTypeEnum.NPS,
         headline: { default: "How likely are you to recommend us?", "de-DE": "Wie wahrscheinlich?" },
         required: true,
         lowerLabel: { default: "Not likely", "de-DE": "Unwahrscheinlich" },
@@ -156,11 +163,11 @@ const filterLeaf = (
   root: Record<string, unknown>,
   qualifier: string,
   value: unknown,
-  connector: string | null
-) => ({
+  connector: TSegmentConnector
+): TBaseFilter => ({
   id: createId(),
   connector,
-  resource: { id: createId(), root, qualifier: { operator: qualifier }, value },
+  resource: { id: createId(), root, qualifier: { operator: qualifier }, value } as TBaseFilter["resource"],
 });
 
 /** The users' session, with the owner made an owner of the foreign organization too. */
@@ -612,7 +619,12 @@ describe("a Formbricks file imported into another organization", () => {
 describe("the action classes a Formbricks file brings", () => {
   /** A fresh workspace in the foreign organization, holding these action classes. */
   const workspaceWith = async (
-    actionClasses: { name: string; type: "code" | "noCode"; key?: string; noCodeConfig?: object }[]
+    actionClasses: {
+      name: string;
+      type: "code" | "noCode";
+      key?: string;
+      noCodeConfig?: TActionClassNoCodeConfig;
+    }[]
   ) => {
     const { organizationId } = await prisma.workspace.findUniqueOrThrow({
       where: { id: fixture.foreignWorkspaceId },
@@ -1070,7 +1082,7 @@ describe("a Formbricks file with the flow editor's typed Embedded Data and start
     const workspaceId = fixture.workspaceId;
     const sharedKey = `segment_code_${createId().slice(0, 8)}`;
     const dateStorageKey = createId();
-    const startRule = {
+    const startRule: TSurveyBlockLogic = {
       id: createId(),
       conditions: { id: createId(), connector: "and", conditions: [] },
       actions: [

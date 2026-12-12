@@ -9,7 +9,6 @@ import {
 } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { prisma } from "@formbricks/database";
-import { type Prisma } from "@formbricks/database/prisma";
 import { type TSurveyBlock } from "@formbricks/types/surveys/blocks";
 import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import { type UsersFixture } from "./fixtures/users";
@@ -83,10 +82,8 @@ const createSurvey = async (
       type: "link",
       status: "inProgress",
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: data.blocks as unknown as Prisma.InputJsonValue[],
-      endings: [
-        { id: createId(), type: "endScreen", headline: i18nValue("Thank you!") },
-      ] as unknown as Prisma.InputJsonValue[],
+      blocks: data.blocks,
+      endings: [{ id: createId(), type: "endScreen", headline: i18nValue("Thank you!") }],
     },
     select: { id: true },
   });

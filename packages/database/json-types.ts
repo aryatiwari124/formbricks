@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-namespace -- using namespaces is required for prisma-json-types-generator */
 import { type TActionClassNoCodeConfig } from "@formbricks/types/action-classes";
 import type { TChartConfig, TChartQuery, TWidgetLayout } from "@formbricks/types/analysis";
 import type { TOrganizationAccess } from "@formbricks/types/api-key";
@@ -49,6 +48,11 @@ import type {
   TWorkflowRunLogOutput,
   TWorkflowTriggerRunPayload,
 } from "@formbricks/workflows";
+
+/* eslint-disable @typescript-eslint/no-namespace -- using namespaces is required for prisma-json-types-generator */
+// Marker type re-exported by package entrypoints so TypeScript preserves the link to `dist/json-types.d.ts`
+// and loads the global `PrismaJson` namespace declarations in downstream consumers.
+export type TPrismaJsonAugmentation = true;
 
 declare global {
   namespace PrismaJson {

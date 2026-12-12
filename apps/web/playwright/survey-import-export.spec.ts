@@ -5,6 +5,7 @@ import path from "node:path";
 import { type Page } from "playwright";
 import * as XLSX from "xlsx";
 import { prisma } from "@formbricks/database";
+import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import { test } from "./lib/fixtures";
 import { tableRow } from "./utils/table-toolbar";
 
@@ -93,7 +94,7 @@ test.describe("Survey import and export", () => {
             elements: [
               {
                 id: createId(),
-                type: "openText",
+                type: TSurveyElementTypeEnum.OpenText,
                 headline: { default: headline, "de-DE": germanHeadline },
                 required: true,
                 inputType: "text",
@@ -248,7 +249,7 @@ test.describe("Survey import and export", () => {
             elements: [
               {
                 id: "visit",
-                type: "openText",
+                type: TSurveyElementTypeEnum.OpenText,
                 headline: { default: headline, "de-DE": headline },
                 required: true,
                 inputType: "text",
@@ -326,7 +327,7 @@ test.describe("Survey import and export", () => {
 
       const updated = await prisma.survey.findUniqueOrThrow({ where: { id: survey.id } });
       const elements = (
-        updated.blocks as { elements: { id: string; type: string; headline: TI18n }[] }[]
+        updated.blocks as unknown as { elements: { id: string; type: string; headline: TI18n }[] }[]
       ).flatMap((block) => block.elements);
       expect(elements.map(({ id, type }) => ({ id, type }))).toEqual([
         { id: "visit", type: "openText" },

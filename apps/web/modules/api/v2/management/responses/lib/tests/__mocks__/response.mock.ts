@@ -2,7 +2,7 @@ import { Response } from "@formbricks/database/prisma";
 import { TOrganizationBilling } from "@formbricks/types/organizations";
 import { TGetResponsesFilter } from "@/modules/api/v2/management/responses/types/responses";
 
-export const responseInput: Omit<Response, "id"> = {
+export const responseInput = {
   surveyId: "lygo31gfsexlr4lh6rq8dxyl",
   displayId: "cgt5e6dw1vsf1bv2ki5gj845",
   finished: true,
@@ -22,7 +22,7 @@ export const responseInput: Omit<Response, "id"> = {
   outcome: null,
 };
 
-export const responseInputNotFinished: Omit<Response, "id"> = {
+export const responseInputNotFinished = {
   surveyId: "lygo31gfsexlr4lh6rq8dxyl",
   displayId: "cgt5e6dw1vsf1bv2ki5gj845",
   finished: false,
@@ -42,7 +42,7 @@ export const responseInputNotFinished: Omit<Response, "id"> = {
   outcome: null,
 };
 
-export const responseInputWithoutTtc: Omit<Response, "id"> = {
+export const responseInputWithoutTtc = {
   surveyId: "lygo31gfsexlr4lh6rq8dxyl",
   displayId: "cgt5e6dw1vsf1bv2ki5gj845",
   finished: false,
@@ -51,7 +51,7 @@ export const responseInputWithoutTtc: Omit<Response, "id"> = {
   meta: {},
   singleUseId: "c9471238-d6c5-42b4-bd13-00e4d0360586",
   variables: {},
-  ttc: null,
+  ttc: undefined,
   createdAt: new Date(),
   updatedAt: new Date(),
   endingId: "lowzqpqnmjbmjowvth1u87wp",
@@ -62,7 +62,7 @@ export const responseInputWithoutTtc: Omit<Response, "id"> = {
   outcome: null,
 };
 
-export const responseInputWithoutDisplay: Omit<Response, "id"> = {
+export const responseInputWithoutDisplay = {
   surveyId: "lygo31gfsexlr4lh6rq8dxyl",
   displayId: null,
   finished: false,

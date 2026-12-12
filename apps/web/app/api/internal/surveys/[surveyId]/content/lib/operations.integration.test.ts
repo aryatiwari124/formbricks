@@ -1,6 +1,8 @@
 import { createId } from "@paralleldrive/cuid2";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { prisma } from "@formbricks/database";
+import type { TSurveyBlock } from "@formbricks/types/surveys/blocks";
+import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import { exportSurveyOperation } from "@/app/api/internal/surveys/[surveyId]/export/lib/operations";
 import { streamSurveyImport } from "@/app/api/internal/surveys/import/lib/operations";
 import type { TV3AuditLog, TV3Authentication } from "@/app/api/v3/lib/types";
@@ -85,14 +87,14 @@ const owner = () => sessionOf(fixture.users.owner);
 
 const choice = (id: string, label: string) => ({ id, label: { default: label } });
 
-const BLOCKS = [
+const BLOCKS: TSurveyBlock[] = [
   {
     id: createId(),
     name: "Block 1",
     elements: [
       {
         id: "color",
-        type: "multipleChoiceSingle",
+        type: TSurveyElementTypeEnum.MultipleChoiceSingle,
         headline: { default: "Which color?" },
         required: true,
         shuffleOption: "none",
@@ -100,7 +102,7 @@ const BLOCKS = [
       },
       {
         id: "feedback",
-        type: "openText",
+        type: TSurveyElementTypeEnum.OpenText,
         headline: { default: "Anything else?" },
         required: false,
         inputType: "text",
@@ -134,7 +136,7 @@ const seedSurvey = async ({
       ownerId: fixture.users.owner,
       blocks: BLOCKS,
       endings: [{ id: createId(), type: "endScreen", headline: { default: "Thanks!" } }],
-      styling: { allowStyleOverwrite: true, brandColor: { light: "#ff0000" } },
+      styling: { overwriteThemeStyling: true, brandColor: { light: "#ff0000" } },
       metadata: { title: { default: "Share title" } },
       ...(triggerIds.length > 0
         ? { triggers: { create: triggerIds.map((actionClassId) => ({ actionClassId })) } }

@@ -46,7 +46,22 @@ const seedWorkspace = async (label: string) => {
     data: {
       name: `${label} Survey`,
       workspaceId: workspace.id,
-      blocks: [{ id: "blk", name: "Block", elements: [{ id: "q1", type: "openText", required: false }] }],
+      blocks: [
+        {
+          id: "blk",
+          name: "Block",
+          elements: [
+            {
+              id: "q1",
+              type: "openText" as never,
+              headline: { default: "Question 1" },
+              inputType: "text",
+              charLimit: { enabled: false },
+              required: false,
+            },
+          ],
+        },
+      ],
     },
   });
 

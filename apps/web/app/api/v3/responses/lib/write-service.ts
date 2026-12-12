@@ -6,6 +6,7 @@ import type { TEmbeddedValueResponse } from "@formbricks/types/embedded-data-res
 import { ResourceNotFoundError } from "@formbricks/types/errors";
 import type {
   TResponse,
+  TResponseContactAttributes,
   TResponseData,
   TResponseDataValue,
   TResponseMeta,
@@ -178,7 +179,7 @@ async function checkContact(
   tx: Prisma.TransactionClient,
   workspaceId: string,
   contactId: string
-): Promise<{ issue?: InvalidParam; contactAttributes?: Prisma.JsonValue }> {
+): Promise<{ issue?: InvalidParam; contactAttributes?: TResponseContactAttributes }> {
   const contact = await tx.contact.findFirst({
     where: { id: contactId, workspaceId },
     select: { id: true, attributes: { select: { value: true, attributeKey: { select: { key: true } } } } },
@@ -305,9 +306,9 @@ export async function collectReferenceIssues(
     tagIds?: string[];
     excludeResponseId?: string;
   }
-): Promise<{ issues: InvalidParam[]; contactAttributes: Prisma.JsonValue | undefined }> {
+): Promise<{ issues: InvalidParam[]; contactAttributes: TResponseContactAttributes | undefined }> {
   const issues: InvalidParam[] = [];
-  let contactAttributes: Prisma.JsonValue | undefined;
+  let contactAttributes: TResponseContactAttributes | undefined;
 
   if (contactId) {
     const result = await checkContact(tx, workspaceId, contactId);
@@ -489,7 +490,7 @@ export async function createScopedResponse(input: TV3CreateResponsePersist): Pro
             : {}),
           finished: input.finished,
           data: input.data,
-          variables: input.variables,
+          variables: input.variables as TResponseVariables,
           ttc: input.ttc,
           // "Anonymize responses" is a property of the survey, not of the door the response arrived
           // through, so it is applied here rather than trusted from the caller.
@@ -514,7 +515,7 @@ export async function createScopedResponse(input: TV3CreateResponsePersist): Pro
         surveyId: survey.id,
         responseId: created.id,
         data: created.data as TResponseData,
-        variables: created.variables as Record<string, TResponseDataValue>,
+        variables: created.variables,
         language: language ?? "default",
         responseFinished: created.finished,
         // The row as persisted, so `reserved` quota operands resolve (ENG-1840).
@@ -612,7 +613,7 @@ export async function updateScopedResponse({
           ...(patch.outcome === undefined ? {} : { outcome: patch.outcome }),
           ...(patch.data === undefined ? {} : { data: patch.data }),
           ...(patch.ttc === undefined ? {} : { ttc: patch.ttc }),
-          ...(patch.variables === undefined ? {} : { variables: patch.variables }),
+          ...(patch.variables === undefined ? {} : { variables: patch.variables as TResponseVariables }),
           ...(patch.tagIds === undefined
             ? {}
             : {
@@ -646,7 +647,7 @@ export async function updateScopedResponse({
         surveyId: survey.id,
         responseId: updated.id,
         data: updated.data as TResponseData,
-        variables: updated.variables as Record<string, TResponseDataValue>,
+        variables: updated.variables,
         language: updated.language ?? "default",
         responseFinished: updated.finished,
         response: toQuotaEvaluationRow(updated),

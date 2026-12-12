@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { prisma } from "@formbricks/database";
+import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import { putResponseHandler } from "@/app/api/v1/client/[workspaceId]/responses/[responseId]/lib/put-response-handler";
 import { POST as postV2 } from "@/app/api/v2/client/[workspaceId]/responses/route";
 import { setScopedResponsesOutcome } from "@/app/api/v3/responses/lib/write-service";
@@ -37,13 +38,13 @@ const EXCLUDED_PANEL = "excluded-panel";
 
 const sourceEquals = (prefix: string, value: string) => ({
   id: `${prefix}group000000001`,
-  connector: "and",
+  connector: "and" as const,
   conditions: [
     {
       id: `${prefix}cond0000000001`,
-      leftOperand: { type: "hiddenField", value: SOURCE },
-      operator: "equals",
-      rightOperand: { type: "static", value },
+      leftOperand: { type: "hiddenField" as const, value: SOURCE },
+      operator: "equals" as const,
+      rightOperand: { type: "static" as const, value },
     },
   ],
 });
@@ -52,7 +53,7 @@ const seed = async () => {
   const organization = await prisma.organization.create({
     data: {
       name: "ACME Inc.",
-      billing: { create: { limits: { projects: null, monthly: { responses: null, miu: null } } } },
+      billing: { create: { limits: { workspaces: null, monthly: { responses: null } } } },
     },
   });
   const workspace = await prisma.workspace.create({
@@ -75,7 +76,7 @@ const seed = async () => {
           elements: [
             {
               id: ELEMENT,
-              type: "openText",
+              type: TSurveyElementTypeEnum.OpenText,
               headline: { default: "How many hours a week do you stream?" },
               required: false,
               inputType: "number",

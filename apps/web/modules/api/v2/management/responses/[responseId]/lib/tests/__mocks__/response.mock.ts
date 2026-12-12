@@ -3,7 +3,7 @@ import { TSurveyQuestionTypeEnum } from "@formbricks/types/surveys/types";
 
 export const responseId = "goy9hd7uautij04aosslsplb";
 
-export const responseInput: Omit<Response, "id"> = {
+export const responseInput = {
   data: { file: "fileUrl" },
   surveyId: "kbr8tnr2q2vgztyrfnqlgfjt",
   displayId: "jowdit1qrf04t97jcc0io9di",
@@ -16,7 +16,7 @@ export const responseInput: Omit<Response, "id"> = {
   notShown: null,
   outcome: null,
   endingId: "i4k59a2m6fk70vwpn2d9b7a7",
-  variables: [],
+  variables: {},
   ttc: {},
   language: "en",
   meta: {},

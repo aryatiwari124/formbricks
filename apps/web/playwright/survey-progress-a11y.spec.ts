@@ -1,8 +1,7 @@
 import { createId } from "@paralleldrive/cuid2";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { prisma } from "@formbricks/database";
-import { Prisma } from "@formbricks/database/prisma";
-import { type TSurveyEnding } from "@formbricks/types/surveys/types";
+import { type TSurveyEnding, type TSurveyStyling } from "@formbricks/types/surveys/types";
 import { transformQuestionsToBlocks } from "@/app/lib/api/survey-transformation";
 import { test } from "./lib/fixtures";
 
@@ -77,7 +76,7 @@ interface SeedOptions {
   name: string;
   /** Defaults to a link survey; "app" is only used for the auto-close countdown. */
   type?: "link" | "app";
-  styling?: Record<string, unknown>;
+  styling?: TSurveyStyling;
   welcomeCardEnabled?: boolean;
   autoCloseSeconds?: number;
 }
@@ -117,10 +116,10 @@ const seedProgressSurvey = async (
         headline: i18nValue("Welcome"),
         timeToFinish: false,
         showResponseCount: false,
-      } as unknown as Prisma.InputJsonValue,
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
-      ...(options.styling ? { styling: options.styling as Prisma.InputJsonValue } : {}),
+      },
+      blocks,
+      endings,
+      ...(options.styling ? { styling: options.styling } : {}),
       ...(options.autoCloseSeconds ? { autoClose: options.autoCloseSeconds } : {}),
     },
     select: { id: true },

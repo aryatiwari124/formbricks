@@ -1,9 +1,9 @@
 import { createId } from "@paralleldrive/cuid2";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { prisma } from "@formbricks/database";
-import { type Prisma } from "@formbricks/database/prisma";
 import { type TSurveyBlock } from "@formbricks/types/surveys/blocks";
 import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
+import { type TSurveyEnding } from "@formbricks/types/surveys/types";
 import { surveys } from "@/playwright/utils/mock";
 import { test } from "./lib/fixtures";
 import * as helper from "./utils/helper";
@@ -1051,7 +1051,9 @@ const seedOverlappingUploadsSurvey = async (workspaceId: string, userId: string)
       },
     ],
   };
-  const endings = [{ id: createId(), type: "endScreen", headline: { default: "Thank you!" } }];
+  const endings: TSurveyEnding[] = [
+    { id: createId(), type: "endScreen", headline: { default: "Thank you!" } },
+  ];
 
   const survey = await prisma.survey.create({
     data: {
@@ -1060,8 +1062,8 @@ const seedOverlappingUploadsSurvey = async (workspaceId: string, userId: string)
       name: "Overlapping uploads",
       type: "link",
       status: "inProgress",
-      blocks: [block] as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks: [block],
+      endings,
     },
     select: { id: true },
   });

@@ -1,7 +1,6 @@
 import { createId } from "@paralleldrive/cuid2";
 import { type Locator, type Page, expect } from "@playwright/test";
 import { prisma } from "@formbricks/database";
-import { Prisma } from "@formbricks/database/prisma";
 import { type TJsWorkspaceStateSurvey } from "@formbricks/types/js";
 import { type TSurveyEnding } from "@formbricks/types/surveys/types";
 import { transformQuestionsToBlocks } from "@/app/lib/api/survey-transformation";
@@ -101,8 +100,8 @@ const seedKeyboardSurvey = async (workspaceId: string, createdBy: string): Promi
       status: "inProgress",
       isAutoProgressingEnabled: true,
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
     },
     select: { id: true },
   });
@@ -152,8 +151,8 @@ const seedPictureSurvey = async (
       status: "inProgress",
       isAutoProgressingEnabled: true,
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
     },
     select: { id: true },
   });
@@ -199,8 +198,8 @@ const seedLanguageSwitchSurvey = async (workspaceId: string, createdBy: string):
       status: "inProgress",
       showLanguageSwitch: true,
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
       languages: {
         create: [
           { languageId: english.id, default: true, enabled: true },
@@ -606,8 +605,8 @@ const seedValidationSurvey = async (
       // required NPS element and make an empty submit unreachable.
       isAutoProgressingEnabled: false,
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
     },
   });
 
@@ -1012,8 +1011,8 @@ const seedOtherSurvey = async (workspaceId: string, createdBy: string): Promise<
       // the fixture honest if it is ever split into one card per variant.
       isAutoProgressingEnabled: false,
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
     },
     select: { id: true },
   });
