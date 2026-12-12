@@ -9,6 +9,7 @@ import { TIntegrationNotion, TIntegrationNotionConfigData } from "@formbricks/ty
 import { TSurvey } from "@formbricks/types/surveys/types";
 import { TUserLocale } from "@formbricks/types/user";
 import { deleteIntegrationAction } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/actions";
+import { IntegrationErrorBanner } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/components/IntegrationErrorBanner";
 import { integrationKeys } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/lib/query";
 import { timeSince } from "@/lib/time";
 import { getFormattedErrorMessage } from "@/lib/utils/error-message";
@@ -80,6 +81,12 @@ export const ManageIntegration = ({
 
   return (
     <div className="mt-6 flex w-full flex-col items-center justify-center p-6">
+      {notionIntegration.config.lastError && (
+        <IntegrationErrorBanner
+          lastError={notionIntegration.config.lastError}
+          onReconnect={handleNotionAuthorization}
+        />
+      )}
       <div className="flex w-full justify-end gap-x-2">
         <div className="mr-6 flex items-center">
           <span className="mr-4 size-4 rounded-full bg-green-600"></span>

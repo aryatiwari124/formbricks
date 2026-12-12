@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ZIntegrationBase, ZIntegrationBaseSurveyData } from "./shared-types";
+import { ZIntegrationBase, ZIntegrationBaseSurveyData, ZIntegrationLastError } from "./shared-types";
 
 export const ZIntegrationAirtableCredential = z.object({
   expiry_date: z.string(),
@@ -23,6 +23,7 @@ export const ZIntegrationAirtableConfig = z.object({
   key: ZIntegrationAirtableCredential,
   data: z.array(ZIntegrationAirtableConfigData),
   email: z.email(),
+  lastError: ZIntegrationLastError.optional(),
 });
 
 export type TIntegrationAirtableConfig = z.infer<typeof ZIntegrationAirtableConfig>;

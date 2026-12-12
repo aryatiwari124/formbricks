@@ -3,36 +3,44 @@ import { ENCRYPTION_KEY } from "@/lib/constants";
 import { symmetricDecrypt } from "@/lib/crypto";
 import { getIntegrationByType } from "../integration/service";
 
-const fetchPages = async (config: TIntegrationNotionConfig) => {
+const parseNotionError = async (res: Response): Promise<string> => {
   try {
-    const res = await fetch("https://api.notion.com/v1/search", {
-      headers: getHeaders(config),
-      method: "POST",
-      body: JSON.stringify({
-        page_size: 100,
-        filter: {
-          value: "database",
-          property: "object",
-        },
-      }),
-    });
-    return (await res.json()).results;
-  } catch (error) {
-    throw error;
+    const body = (await res.json()) as { code?: unknown; message?: unknown };
+    const code = typeof body?.code === "string" ? body.code : "";
+    const message = typeof body?.message === "string" ? body.message : "";
+    return [code, message].filter(Boolean).join(": ") || res.statusText;
+  } catch {
+    return res.statusText || "unknown error";
   }
+};
+
+const fetchPages = async (config: TIntegrationNotionConfig) => {
+  const res = await fetch("https://api.notion.com/v1/search", {
+    headers: getHeaders(config),
+    method: "POST",
+    body: JSON.stringify({
+      page_size: 100,
+      filter: {
+        value: "database",
+        property: "object",
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Notion API error (${res.status}): ${await parseNotionError(res)}`);
+  }
+
+  return (await res.json()).results;
 };
 
 export const getNotionDatabases = async (workspaceId: string): Promise<TIntegrationNotionDatabase[]> => {
   let results: TIntegrationNotionDatabase[] = [];
-  try {
-    const notionIntegration = await getIntegrationByType(workspaceId, "notion");
-    if (notionIntegration && notionIntegration.config?.key.bot_id) {
-      results = await fetchPages(notionIntegration.config);
-    }
-    return results;
-  } catch (error) {
-    throw error;
+  const notionIntegration = await getIntegrationByType(workspaceId, "notion");
+  if (notionIntegration && notionIntegration.config?.key.bot_id) {
+    results = await fetchPages(notionIntegration.config);
   }
+  return results;
 };
 
 export const writeData = async (
@@ -40,19 +48,19 @@ export const writeData = async (
   properties: Record<string, Object>,
   config: TIntegrationNotionConfig
 ) => {
-  try {
-    await fetch(`https://api.notion.com/v1/pages`, {
-      headers: getHeaders(config),
-      method: "POST",
-      body: JSON.stringify({
-        parent: {
-          database_id: databaseId,
-        },
-        properties: properties,
-      }),
-    });
-  } catch (error) {
-    throw error;
+  const res = await fetch(`https://api.notion.com/v1/pages`, {
+    headers: getHeaders(config),
+    method: "POST",
+    body: JSON.stringify({
+      parent: {
+        database_id: databaseId,
+      },
+      properties: properties,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Notion API error (${res.status}): ${await parseNotionError(res)}`);
   }
 };
 

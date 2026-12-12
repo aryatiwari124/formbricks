@@ -36,6 +36,7 @@ import { getFormattedDateTimeString } from "@/lib/utils/datetime";
 import { parseRecallInfo } from "@/lib/utils/recall";
 import { truncateText } from "@/lib/utils/strings";
 import { handleIntegrations } from "./handle-integrations";
+import { handleIntegrationFailureSafely, handleIntegrationSuccessSafely } from "./integration-failure";
 
 // Mock dependencies
 vi.mock("@/lib/airtable/service");
@@ -48,6 +49,10 @@ vi.mock("@/lib/utils/datetime");
 vi.mock("@/lib/utils/recall");
 vi.mock("@/lib/utils/strings");
 vi.mock("@formbricks/logger");
+vi.mock("./integration-failure", () => ({
+  handleIntegrationFailureSafely: vi.fn(),
+  handleIntegrationSuccessSafely: vi.fn(),
+}));
 
 // Mock data
 const surveyId = "survey1";
@@ -464,6 +469,7 @@ describe("handleIntegrations", () => {
       await handleIntegrations([mockGoogleSheetsIntegration], differentSurveyInput, mockSurvey);
 
       expect(googleSheetWriteData).not.toHaveBeenCalled();
+      expect(handleIntegrationSuccessSafely).not.toHaveBeenCalled();
     });
 
     test("should return error result on failure", async () => {
@@ -473,6 +479,19 @@ describe("handleIntegrations", () => {
 
       // Verify error was logged, remove checks on the return value
       expect(logger.error).toHaveBeenCalledWith(error, "Error in google sheets integration");
+      expect(handleIntegrationFailureSafely).toHaveBeenCalledWith({
+        integration: mockGoogleSheetsIntegration,
+        surveyId,
+        surveyName: mockSurvey.name,
+        error,
+      });
+    });
+
+    test("should call handleIntegrationSuccessSafely when mapped survey succeeds", async () => {
+      vi.mocked(googleSheetWriteData).mockResolvedValue(undefined);
+      await handleIntegrations([mockGoogleSheetsIntegration], mockPipelineInput, mockSurvey);
+
+      expect(handleIntegrationSuccessSafely).toHaveBeenCalledWith(mockGoogleSheetsIntegration, surveyId);
     });
   });
 

@@ -36,6 +36,21 @@ type TIntegrationWithConfig = {
   config?: { key?: Record<string, unknown> | null } | null;
 };
 
+type TIntegrationLastErrorShape = {
+  reason: string;
+  occurredAt: string;
+  lastNotifiedAt?: string;
+  surveyId?: string;
+  surveyName?: string;
+};
+
+type TIntegrationWithLastErrorConfig = {
+  config?: {
+    data?: Array<{ surveyId?: string }>;
+    lastError?: TIntegrationLastErrorShape;
+  } | null;
+};
+
 export const redactIntegrationCredentials = <T extends TIntegrationWithConfig>(
   integration: T | undefined
 ): T | undefined => {
@@ -84,5 +99,37 @@ export const withStoredIntegrationKey = <T extends TIntegrationWithConfig>(
   return {
     ...incoming,
     config: { ...incoming.config, key: stored.config.key },
+  };
+};
+
+/**
+ * Preserves `config.lastError` across mapping updates from the UI unless the user explicitly removed
+ * the survey mapping associated with the failure. OAuth callbacks call `createOrUpdateIntegration`
+ * directly without calling this helper, so reconnecting clears any prior error.
+ */
+export const withStoredIntegrationLastError = <T extends TIntegrationWithLastErrorConfig>(
+  incoming: T,
+  stored: TIntegrationWithLastErrorConfig | null | undefined
+): T => {
+  const storedLastError = stored?.config?.lastError;
+  if (!storedLastError || !incoming.config) {
+    return incoming;
+  }
+
+  const surveyStillMapped =
+    !storedLastError.surveyId ||
+    Boolean(incoming.config.data?.some((entry) => entry.surveyId === storedLastError.surveyId));
+
+  if (!surveyStillMapped) {
+    const { lastError: _dropped, ...restConfig } = incoming.config;
+    return {
+      ...incoming,
+      config: restConfig,
+    };
+  }
+
+  return {
+    ...incoming,
+    config: { ...incoming.config, lastError: storedLastError },
   };
 };

@@ -8,6 +8,10 @@ import { SsoRecoveryFactorsRemovedEmail } from "../../emails/auth/sso-recovery-f
 import { SsoSignInHintEmail } from "../../emails/auth/sso-sign-in-hint-email";
 import { VerificationEmail } from "../../emails/auth/verification-email";
 import { EmailCustomizationPreviewEmail } from "../../emails/general/email-customization-preview-email";
+import {
+  IntegrationFailedEmail,
+  type TIntegrationFailureEmailReason,
+} from "../../emails/general/integration-failed-email";
 import { InviteAcceptedEmail } from "../../emails/invite/invite-accepted-email";
 import { InviteEmail } from "../../emails/invite/invite-email";
 import { MemberRetentionNoticeEmail } from "../../emails/retention/member-retention-notice-email";
@@ -219,4 +223,16 @@ export async function renderFollowUpEmail(
   props: FollowUpEmailProps & TEmailTemplateLegalProps
 ): Promise<string> {
   return await render(FollowUpEmail(props));
+}
+
+export async function renderIntegrationFailedEmail(
+  props: {
+    integrationName: string;
+    surveyName: string;
+    reason: TIntegrationFailureEmailReason;
+    settingsLink: string;
+    t: TFunction;
+  } & TEmailTemplateLegalProps
+): Promise<string> {
+  return await render(IntegrationFailedEmail(props));
 }

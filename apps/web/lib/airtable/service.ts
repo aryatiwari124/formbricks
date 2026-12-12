@@ -157,6 +157,17 @@ export const getAirtableTables = async (workspaceId: string) => {
   }
 };
 
+const extractAirtableErrorDetail = (res: unknown, fallback: string): string => {
+  const error = (res as { error?: unknown } | undefined)?.error;
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object") {
+    const { message, type } = error as { message?: unknown; type?: unknown };
+    if (typeof message === "string") return message;
+    if (typeof type === "string") return type;
+  }
+  return fallback;
+};
+
 const addRecords = async (
   key: TIntegrationAirtableCredential,
   baseId: string,
@@ -174,7 +185,13 @@ const addRecords = async (
       typecast: true,
     }),
   });
-  const res = await req.json();
+  const res = await req.json().catch(() => undefined);
+
+  if (!req.ok || res?.error) {
+    throw new Error(
+      `Airtable API error adding records (${req.status}): ${extractAirtableErrorDetail(res, req.statusText)}`
+    );
+  }
 
   return res;
 };

@@ -242,6 +242,14 @@ export const exampleData = {
     userName: "Alex Johnson",
   },
 
+  integrationFailedEmail: {
+    integrationName: "Google Sheets",
+    surveyName: "Customer Satisfaction Survey",
+    reason: "insufficient_permissions" as const,
+    settingsLink:
+      "https://app.formbricks.com/workspaces/example-workspace-id/settings/workspace/integrations/google-sheets",
+  },
+
   legalProps: {
     privacyUrl: "https://formbricks.com/privacy",
     termsUrl: "https://formbricks.com/terms",

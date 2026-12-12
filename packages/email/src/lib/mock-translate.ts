@@ -71,6 +71,21 @@ const translations: Record<TranslationKey, TranslationValue> = {
     "You have requested a link to change your password. You can do this by clicking the link below:",
   "emails.hidden_field": "Hidden field",
   "emails.imprint": "Imprint",
+  "emails.integration_failed_email_heading": "Your {integrationName} integration failed",
+  "emails.integration_failed_email_open_settings": "Check integration settings",
+  "emails.integration_failed_email_reason_auth_revoked":
+    "Your {integrationName} authorization has expired or been revoked. Reconnect the integration in your workspace settings to resume syncing responses.",
+  "emails.integration_failed_email_reason_insufficient_permissions":
+    "Formbricks does not have permission to write to the target {integrationName} destination. Verify your account permissions and reconnect if needed.",
+  "emails.integration_failed_email_reason_rate_limited":
+    "{integrationName} rate-limited a response sync. Check your integration settings if failures continue.",
+  "emails.integration_failed_email_reason_resource_not_found":
+    "The target {integrationName} destination could not be found. Check that the linked sheet, table, channel, or database still exists.",
+  "emails.integration_failed_email_reason_unknown":
+    "An unexpected error prevented {integrationName} from syncing responses. Review your integration configuration in workspace settings.",
+  "emails.integration_failed_email_subject": "{integrationName} integration failed for {surveyName}",
+  "emails.integration_failed_email_text":
+    "Formbricks could not sync a response from {surveyName} to {integrationName}.",
   "emails.invite_accepted_email_heading": "Hey {inviterName}",
   "emails.invite_accepted_email_subject": "You've got a new organization member!",
   "emails.invite_accepted_email_text":

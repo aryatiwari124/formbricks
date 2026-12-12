@@ -9,6 +9,7 @@ import { TIntegrationSlack, TIntegrationSlackConfigData } from "@formbricks/type
 import { TSurvey } from "@formbricks/types/surveys/types";
 import { TUserLocale } from "@formbricks/types/user";
 import { deleteIntegrationAction } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/actions";
+import { IntegrationErrorBanner } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/components/IntegrationErrorBanner";
 import { integrationKeys } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/lib/query";
 import { timeSince } from "@/lib/time";
 import { getFormattedErrorMessage } from "@/lib/utils/error-message";
@@ -82,6 +83,12 @@ export const ManageIntegration = ({
 
   return (
     <div className="mt-6 flex w-full flex-col items-center justify-center p-6">
+      {slackIntegration.config.lastError && (
+        <IntegrationErrorBanner
+          lastError={slackIntegration.config.lastError}
+          onReconnect={handleSlackAuthorization}
+        />
+      )}
       {showReconnectButton && (
         <div className="mb-4 flex w-full items-center justify-between gap-x-4">
           <p className="text-amber-700">

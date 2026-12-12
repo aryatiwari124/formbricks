@@ -12,6 +12,7 @@ import {
 import { TSurvey } from "@formbricks/types/surveys/types";
 import { TUserLocale } from "@formbricks/types/user";
 import { deleteIntegrationAction } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/actions";
+import { IntegrationErrorBanner } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/components/IntegrationErrorBanner";
 import { integrationKeys } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/lib/query";
 import { timeSince } from "@/lib/time";
 import { getFormattedErrorMessage } from "@/lib/utils/error-message";
@@ -89,6 +90,13 @@ export const ManageIntegration = ({
 
   return (
     <div className="mt-6 flex w-full flex-col items-center justify-center p-6">
+      {googleSheetIntegration.config.lastError &&
+        !(showReconnectButton && googleSheetIntegration.config.lastError.reason === "auth_revoked") && (
+          <IntegrationErrorBanner
+            lastError={googleSheetIntegration.config.lastError}
+            onReconnect={handleGoogleAuthorization}
+          />
+        )}
       {showReconnectButton && (
         <Alert variant="warning" size="small" className="mb-4 w-full">
           <AlertDescription>
