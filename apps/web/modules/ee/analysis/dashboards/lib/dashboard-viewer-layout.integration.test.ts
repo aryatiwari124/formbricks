@@ -48,7 +48,7 @@ beforeAll(async () => {
           stripeCustomerId: SECRETS[0],
           limits: { workspaces: 7, monthly: { responses: 987_654, workflowRuns: null } },
           usageCycleAnchor: new Date("2026-01-01"),
-          stripe: { subscriptionId: SECRETS[1], priceId: SECRETS[2] },
+          stripe: { subscriptionId: SECRETS[1], lastSyncedEventId: SECRETS[2] },
         },
       },
     },

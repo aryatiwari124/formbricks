@@ -2,7 +2,6 @@ import { createId } from "@paralleldrive/cuid2";
 import { type Page, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { prisma } from "@formbricks/database";
-import { Prisma } from "@formbricks/database/prisma";
 import { type TSurveyEnding } from "@formbricks/types/surveys/types";
 import { transformQuestionsToBlocks } from "@/app/lib/api/survey-transformation";
 import { test } from "./lib/fixtures";
@@ -52,11 +51,8 @@ const seedSurvey = async (workspaceId: string, createdBy: string): Promise<strin
       type: "link",
       status: "inProgress",
       welcomeCard: { enabled: false, timeToFinish: false, showResponseCount: false },
-      blocks: transformQuestionsToBlocks(
-        questions as unknown as TLegacyQuestions,
-        endings
-      ) as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks: transformQuestionsToBlocks(questions as unknown as TLegacyQuestions, endings),
+      endings,
     },
     select: { id: true },
   });

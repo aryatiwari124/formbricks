@@ -1,6 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
 import { prisma } from "@formbricks/database";
-import { Prisma } from "@formbricks/database/prisma";
 import { type TShowConditionGroup } from "@formbricks/types/show-conditions";
 import { type TSurveyEnding } from "@formbricks/types/surveys/types";
 import { transformQuestionsToBlocks } from "@/app/lib/api/survey-transformation";
@@ -111,10 +110,10 @@ export const seedAppSurvey = async (
       displayOption: "respondMultiple",
       recontactDays: 0,
       delay: 0,
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      blocks,
+      endings,
       triggers: { create: { actionClassId: actionClass.id } },
-      ...(showConditions && { showConditions: showConditions as unknown as Prisma.InputJsonValue }),
+      ...(showConditions && { showConditions }),
     },
     select: { id: true },
   });

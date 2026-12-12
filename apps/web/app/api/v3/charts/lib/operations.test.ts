@@ -468,7 +468,11 @@ describe("updateV3Chart", () => {
       measures: ["FeedbackRecords.count"],
       dimensions: ["FeedbackRecords.sourceType"],
       timeDimensions: [
-        { dimension: "FeedbackRecords.collectedAt", granularity: "month", dateRange: "last 3 months" },
+        {
+          dimension: "FeedbackRecords.collectedAt",
+          granularity: "month" as const,
+          dateRange: "last 3 months",
+        },
       ],
     };
     vi.mocked(getChartResourceRow).mockResolvedValue(rowOf({ type: "big_number", query: legacy }));

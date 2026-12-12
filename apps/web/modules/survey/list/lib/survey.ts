@@ -231,6 +231,371 @@ const planCopiedEmbeddedFields = async (
   });
 };
 
+type TExistingSurvey = NonNullable<Awaited<ReturnType<typeof getExistingSurvey>>>;
+type TCopiedTranslate = Awaited<ReturnType<typeof getTranslate>>;
+
+const cloneOrNull = <
+  T,
+  TFallback extends typeof Prisma.JsonNull | typeof Prisma.DbNull = typeof Prisma.JsonNull,
+>(
+  value: T | null,
+  fallback: TFallback = Prisma.JsonNull as TFallback
+): T | TFallback => (value ? structuredClone(value) : fallback);
+
+const resolveCopiedActionClassName = (
+  actionClassName: string,
+  existingNames: Set<string>,
+  isSameWorkspace: boolean,
+  t: TCopiedTranslate
+): { name: string; hasNameConflict: boolean } => {
+  const hasNameConflict = !isSameWorkspace && existingNames.has(actionClassName);
+  if (!hasNameConflict) {
+    return { name: actionClassName, hasNameConflict: false };
+  }
+
+  // Find a unique name by appending (copy), (copy 2), (copy 3), etc.
+  let copyNumber = 1;
+  let candidateName = `${actionClassName} ${t("common.duplicate_copy")}`;
+
+  while (existingNames.has(candidateName)) {
+    copyNumber++;
+    candidateName = `${actionClassName} ${t("common.duplicate_copy_number", { copyNumber })}`;
+  }
+
+  return { name: candidateName, hasNameConflict: true };
+};
+
+const buildCopiedTriggerCreateInput = (
+  trigger: TExistingSurvey["triggers"][number],
+  existingActionClasses: {
+    id: string;
+    name: string;
+    type: string;
+    key: string | null;
+    noCodeConfig: unknown;
+  }[],
+  targetWorkspaceId: string,
+  isSameWorkspace: boolean,
+  t: TCopiedTranslate
+): Prisma.SurveyTriggerCreateWithoutSurveyInput => {
+  if (trigger.actionClass.type === "code") {
+    const existingActionClass = existingActionClasses.find((ac) => ac.key === trigger.actionClass.key);
+    if (existingActionClass) {
+      return { actionClass: { connect: { id: existingActionClass.id } } };
+    }
+  } else if (trigger.actionClass.type === "noCode") {
+    const existingActionClass = existingActionClasses.find(
+      (ac) => JSON.stringify(ac.noCodeConfig) === JSON.stringify(trigger.actionClass.noCodeConfig)
+    );
+    if (existingActionClass) {
+      return { actionClass: { connect: { id: existingActionClass.id } } };
+    }
+  }
+
+  if (isSameWorkspace) {
+    return { actionClass: { connect: { id: trigger.actionClass.id } } };
+  }
+
+  const existingActionClassNames = new Set(existingActionClasses.map((ac) => ac.name));
+  const { name: modifiedName, hasNameConflict } = resolveCopiedActionClassName(
+    trigger.actionClass.name,
+    existingActionClassNames,
+    isSameWorkspace,
+    t
+  );
+
+  const baseActionClassData = {
+    name: modifiedName,
+    workspace: { connect: { id: targetWorkspaceId } },
+    description: trigger.actionClass.description,
+    type: trigger.actionClass.type,
+  };
+
+  if (trigger.actionClass.type === "code") {
+    return {
+      actionClass: {
+        connectOrCreate: {
+          where: {
+            key_workspaceId: {
+              key: trigger.actionClass.key!,
+              workspaceId: targetWorkspaceId,
+            },
+          },
+          create: {
+            ...baseActionClassData,
+            key: trigger.actionClass.key,
+          },
+        },
+      },
+    };
+  }
+
+  const noCodeConfig = trigger.actionClass.noCodeConfig
+    ? structuredClone(trigger.actionClass.noCodeConfig)
+    : undefined;
+
+  if (hasNameConflict) {
+    return {
+      actionClass: {
+        create: {
+          ...baseActionClassData,
+          noCodeConfig,
+        },
+      },
+    };
+  }
+
+  return {
+    actionClass: {
+      connectOrCreate: {
+        where: {
+          name_workspaceId: {
+            name: trigger.actionClass.name,
+            workspaceId: targetWorkspaceId,
+          },
+        },
+        create: {
+          ...baseActionClassData,
+          noCodeConfig,
+        },
+      },
+    },
+  };
+};
+
+const resolveTargetWorkspaceForCopy = async (
+  existingWorkspace: TWorkspaceWithLanguages,
+  existingSurvey: TExistingSurvey,
+  targetWorkspaceId: string,
+  userId: string,
+  isSameWorkspace: boolean
+): Promise<TWorkspaceWithLanguages> => {
+  if (isSameWorkspace) {
+    return existingWorkspace;
+  }
+
+  const [, targetWorkspace] = await Promise.all([
+    doesWorkspaceExist(targetWorkspaceId),
+    getWorkspaceWithLanguages(targetWorkspaceId),
+  ]);
+
+  if (!targetWorkspace) throw new ResourceNotFoundError("Workspace", targetWorkspaceId);
+
+  // The copy runs these scripts on the target workspace's link surveys, where no one with Manage
+  // access has approved them, so carrying them over takes Manage there — as writing them would.
+  await assertCanWriteCustomHeadScripts(
+    { type: "user", id: userId },
+    targetWorkspace.id,
+    { customHeadScripts: existingSurvey.customHeadScripts },
+    null
+  );
+
+  return targetWorkspace;
+};
+
+const buildCopiedSegmentInput = async (
+  segment: NonNullable<TExistingSurvey["segment"]>,
+  surveyId: string,
+  targetWorkspaceId: string,
+  isSameWorkspace: boolean
+): Promise<Prisma.SurveyCreateInput["segment"]> => {
+  if (segment.isPrivate) {
+    return {
+      create: {
+        title: surveyId,
+        isPrivate: true,
+        filters: segment.filters,
+        workspace: { connect: { id: targetWorkspaceId } },
+      },
+    };
+  }
+
+  if (isSameWorkspace) {
+    return { connect: { id: segment.id } };
+  }
+
+  const existingSegmentInTargetEnvironment = await prisma.segment.findFirst({
+    where: {
+      title: segment.title,
+      isPrivate: false,
+      workspaceId: targetWorkspaceId,
+    },
+  });
+
+  return {
+    create: {
+      title: existingSegmentInTargetEnvironment ? `${segment.title}-${Date.now()}` : segment.title,
+      isPrivate: false,
+      filters: segment.filters,
+      workspace: { connect: { id: targetWorkspaceId } },
+    },
+  };
+};
+
+const buildCopiedLanguagesInput = (
+  languages: TExistingSurvey["languages"],
+  targetWorkspaceId: string
+): Prisma.SurveyCreateInput["languages"] => {
+  if (!languages || languages.length === 0) {
+    return undefined;
+  }
+
+  return {
+    create: languages.map((surveyLanguage) => ({
+      language: {
+        connectOrCreate: {
+          where: {
+            workspaceId_code: { code: surveyLanguage.language.code, workspaceId: targetWorkspaceId },
+          },
+          create: {
+            code: surveyLanguage.language.code,
+            alias: surveyLanguage.language.alias,
+            workspaceId: targetWorkspaceId,
+          },
+        },
+      },
+      default: surveyLanguage.default,
+      enabled: surveyLanguage.enabled,
+    })),
+  };
+};
+
+interface TBuildCopiedSurveyInput {
+  existingSurvey: TExistingSurvey;
+  newSurveyId: string;
+  targetWorkspaceId: string;
+  userId: string;
+  isSameWorkspace: boolean;
+  visibility: Awaited<ReturnType<typeof resolveSurveyCreationFacts>>["visibility"];
+  copiedCustomCss: Awaited<ReturnType<typeof resolveCopiedSurveyCustomCss>>;
+  copiedEmbeddedFields: TLinkedEmbeddedField[];
+  existingActionClasses: {
+    id: string;
+    name: string;
+    type: string;
+    key: string | null;
+    noCodeConfig: unknown;
+  }[];
+  existingQuotas: Awaited<ReturnType<typeof getQuotas>>;
+  isQuotasAllowed: boolean;
+  segmentInput: Prisma.SurveyCreateInput["segment"];
+  t: TCopiedTranslate;
+}
+
+const buildCopiedSurveyCreateData = ({
+  existingSurvey,
+  newSurveyId,
+  targetWorkspaceId,
+  userId,
+  isSameWorkspace,
+  visibility,
+  copiedCustomCss,
+  copiedEmbeddedFields,
+  existingActionClasses,
+  existingQuotas,
+  isQuotasAllowed,
+  segmentInput,
+  t,
+}: TBuildCopiedSurveyInput): Prisma.SurveyCreateInput => {
+  const {
+    embeddedDataLinks: _embeddedDataLinks,
+    customCss: _customCss,
+    ...restExistingSurvey
+  } = existingSurvey;
+
+  const surveyData: Prisma.SurveyCreateInput = {
+    ...restExistingSurvey,
+    id: newSurveyId,
+    name: `${existingSurvey.name} ${t("common.duplicate_copy")}`,
+    type: existingSurvey.type,
+    status: "draft",
+    welcomeCard: structuredClone(existingSurvey.welcomeCard),
+    // ENG-6782: the copy keeps every code; an older survey that never had any is coded here.
+    blocks: fillSurveyBlockCodes(structuredClone(existingSurvey.blocks), {
+      embeddedFields: copiedEmbeddedFields,
+    }),
+    endings: structuredClone(existingSurvey.endings),
+    languages: buildCopiedLanguagesInput(existingSurvey.languages, targetWorkspaceId),
+    triggers: {
+      create: existingSurvey.triggers.map((trigger) =>
+        buildCopiedTriggerCreateInput(trigger, existingActionClasses, targetWorkspaceId, isSameWorkspace, t)
+      ),
+    },
+    workspace: { connect: { id: targetWorkspaceId } },
+    creator: { connect: { id: userId } },
+    owner: { connect: { id: userId } },
+    visibility,
+    ownershipInitialized: true,
+    surveyClosedMessage: cloneOrNull(existingSurvey.surveyClosedMessage),
+    singleUse: cloneOrNull(existingSurvey.singleUse),
+    workspaceOverwrites: cloneOrNull(existingSurvey.workspaceOverwrites),
+    styling: cloneOrNull(existingSurvey.styling),
+    // Holds no ids, so it copies to another workspace as it is.
+    showConditions: cloneOrNull(existingSurvey.showConditions, Prisma.DbNull),
+    // Names this survey's own blocks, endings and fields, whose ids the copy keeps.
+    startLogic: cloneOrNull(existingSurvey.startLogic, Prisma.DbNull),
+    inlineTriggers: cloneOrNull(existingSurvey.inlineTriggers),
+    // "replace" means "run only this survey's scripts, not the workspace's". In another workspace
+    // that would silently switch off the target's own head scripts (analytics, consent), so the
+    // copy keeps its scripts but adds them to the target's instead.
+    customHeadScriptsMode: isSameWorkspace ? existingSurvey.customHeadScriptsMode : "add",
+    ...(copiedCustomCss.customCss ? { customCss: copiedCustomCss.customCss } : {}),
+    segment: segmentInput,
+    followUps: {
+      createMany: {
+        data: existingSurvey.followUps.map((followUp) => ({
+          name: followUp.name,
+          trigger: followUp.trigger,
+          action: followUp.action,
+        })),
+      },
+    },
+    quotas: {
+      createMany: {
+        data:
+          isQuotasAllowed && existingQuotas.length > 0
+            ? existingQuotas.map((quota) => ({
+                name: quota.name,
+                logic: quota.logic,
+                limit: quota.limit,
+                action: quota.action,
+                endingCardId: quota.endingCardId,
+                countPartialSubmissions: quota.countPartialSubmissions,
+              }))
+            : [],
+      },
+    },
+  };
+
+  if (surveyData.blocks) {
+    const result = checkForInvalidMediaInBlocks(surveyData.blocks as unknown as TSurveyBlock[]);
+    if (!result.ok) {
+      throw new InvalidInputError(result.error.message);
+    }
+  }
+
+  return surveyData;
+};
+
+const loadCopySourceResources = async (workspaceId: string, surveyId: string) => {
+  const [existingWorkspaceCheck, existingWorkspace, existingSurvey, existingQuotas, organization] =
+    await Promise.all([
+      doesWorkspaceExist(workspaceId),
+      getWorkspaceWithLanguages(workspaceId),
+      getExistingSurvey(surveyId),
+      getQuotas(surveyId),
+      getOrganizationByWorkspaceId(workspaceId),
+    ]);
+
+  if (!existingWorkspaceCheck || !existingWorkspace) {
+    throw new ResourceNotFoundError("Workspace", workspaceId);
+  }
+  if (!existingSurvey) throw new ResourceNotFoundError("Survey", surveyId);
+  if (!organization) throw new ResourceNotFoundError("Organization", workspaceId);
+
+  return { existingWorkspace, existingSurvey, existingQuotas, organization };
+};
+
 export const copySurveyToOtherWorkspace = async (
   workspaceId: string,
   surveyId: string,
@@ -239,21 +604,10 @@ export const copySurveyToOtherWorkspace = async (
 ) => {
   try {
     const isSameWorkspace = workspaceId === targetWorkspaceId;
-
-    // Fetch required resources
-    const [existingWorkspaceCheck, existingWorkspace, existingSurvey, existingQuotas, organization] =
-      await Promise.all([
-        doesWorkspaceExist(workspaceId),
-        getWorkspaceWithLanguages(workspaceId),
-        getExistingSurvey(surveyId),
-        getQuotas(surveyId),
-        getOrganizationByWorkspaceId(workspaceId),
-      ]);
-
-    if (!existingWorkspaceCheck) throw new ResourceNotFoundError("Workspace", workspaceId);
-    if (!existingWorkspace) throw new ResourceNotFoundError("Workspace", workspaceId);
-    if (!existingSurvey) throw new ResourceNotFoundError("Survey", surveyId);
-    if (!organization) throw new ResourceNotFoundError("Organization", workspaceId);
+    const { existingWorkspace, existingSurvey, existingQuotas, organization } = await loadCopySourceResources(
+      workspaceId,
+      surveyId
+    );
 
     // ENG-6870: a copy keeps the source's targeting (it connects the public segment, or writes its filters
     // into a new one in the target), and the copier then reads the copy's responses, so the copier must
@@ -269,28 +623,13 @@ export const copySurveyToOtherWorkspace = async (
     }
 
     const isQuotasAllowed = await getIsQuotasEnabled(organization.id);
-
-    let targetWorkspace: TWorkspaceWithLanguages | null = null;
-
-    if (isSameWorkspace) {
-      targetWorkspace = existingWorkspace;
-    } else {
-      [, targetWorkspace] = await Promise.all([
-        doesWorkspaceExist(targetWorkspaceId),
-        getWorkspaceWithLanguages(targetWorkspaceId),
-      ]);
-
-      if (!targetWorkspace) throw new ResourceNotFoundError("Workspace", targetWorkspaceId);
-
-      // The copy runs these scripts on the target workspace's link surveys, where no one with Manage
-      // access has approved them, so carrying them over takes Manage there — as writing them would.
-      await assertCanWriteCustomHeadScripts(
-        { type: "user", id: userId },
-        targetWorkspace.id,
-        { customHeadScripts: existingSurvey.customHeadScripts },
-        null
-      );
-    }
+    const targetWorkspace = await resolveTargetWorkspaceForCopy(
+      existingWorkspace,
+      existingSurvey,
+      targetWorkspaceId,
+      userId,
+      isSameWorkspace
+    );
 
     // Fetch existing action classes in target workspace for name conflict checks
     const existingActionClasses = !isSameWorkspace
@@ -313,266 +652,48 @@ export const copySurveyToOtherWorkspace = async (
       organizationId: targetOrganizationId,
     });
 
-    // The relation is the copy's Embedded Data plan, not a column to clone: `Survey` owns a relation
-    // by this name, so spreading it into `SurveyCreateInput` would be a nested relation write.
     // ENG-2949: custom CSS is carried as source and processed for the destination, under the destination
     // organization's plan. A destination that may not add CSS still gets the copy — without the CSS, and
     // with a notice — and the source survey is only ever read.
-    const { embeddedDataLinks, customCss: sourceCustomCss, ...restExistingSurvey } = existingSurvey;
     const copiedCustomCss = await resolveCopiedSurveyCustomCss({
-      source: sourceCustomCss,
+      source: existingSurvey.customCss,
       destinationOrganizationId: targetOrganizationId,
       principal: userId,
     });
-    const hasLanguages = existingSurvey.languages && existingSurvey.languages.length > 0;
     const t = await getTranslate();
 
     // Zero rows is zero fields (ENG-2404): the migration that dropped the legacy columns gave every
     // survey still without links the rows its columns described, so there is nothing else to read.
-    const copiedEmbeddedFields = await planCopiedEmbeddedFields(embeddedDataLinks, {
+    const copiedEmbeddedFields = await planCopiedEmbeddedFields(existingSurvey.embeddedDataLinks, {
       isSameWorkspace,
       targetWorkspaceId: targetWorkspace.id,
     });
 
-    // Prepare survey data
-    const surveyData: Prisma.SurveyCreateInput = {
-      ...restExistingSurvey,
-      id: createId(),
-      name: `${existingSurvey.name} ${t("common.duplicate_copy")}`,
-      type: existingSurvey.type,
-      status: "draft",
-      welcomeCard: structuredClone(existingSurvey.welcomeCard),
-      // ENG-6782: the copy keeps every code; an older survey that never had any is coded here.
-      blocks: fillSurveyBlockCodes(structuredClone(existingSurvey.blocks), {
-        embeddedFields: copiedEmbeddedFields,
-      }),
-      endings: structuredClone(existingSurvey.endings),
-      languages: hasLanguages
-        ? {
-            create: existingSurvey.languages.map((surveyLanguage) => ({
-              language: {
-                connectOrCreate: {
-                  where: {
-                    workspaceId_code: { code: surveyLanguage.language.code, workspaceId: targetWorkspace.id },
-                  },
-                  create: {
-                    code: surveyLanguage.language.code,
-                    alias: surveyLanguage.language.alias,
-                    workspaceId: targetWorkspace.id,
-                  },
-                },
-              },
-              default: surveyLanguage.default,
-              enabled: surveyLanguage.enabled,
-            })),
-          }
-        : undefined,
-      triggers: {
-        create: existingSurvey.triggers.map((trigger): Prisma.SurveyTriggerCreateWithoutSurveyInput => {
-          //check if an action class with same config already exists
-          if (trigger.actionClass.type === "code") {
-            const existingActionClass = existingActionClasses.find(
-              (ac) => ac.key === trigger.actionClass.key
-            );
+    const newSurveyId = createId();
+    const segmentInput = existingSurvey.segment
+      ? await buildCopiedSegmentInput(
+          existingSurvey.segment,
+          newSurveyId,
+          targetWorkspace.id,
+          isSameWorkspace
+        )
+      : undefined;
 
-            if (existingActionClass) {
-              return {
-                actionClass: { connect: { id: existingActionClass.id } },
-              };
-            }
-          } else if (trigger.actionClass.type === "noCode") {
-            const existingActionClass = existingActionClasses.find(
-              (ac) => JSON.stringify(ac.noCodeConfig) === JSON.stringify(trigger.actionClass.noCodeConfig)
-            );
-
-            if (existingActionClass) {
-              return {
-                actionClass: { connect: { id: existingActionClass.id } },
-              };
-            }
-          }
-
-          const existingActionClassNames = new Set(existingActionClasses.map((ac) => ac.name));
-
-          // Check if an action class with the same name but different type already exists
-          const hasNameConflict = !isSameWorkspace && existingActionClassNames.has(trigger.actionClass.name);
-
-          let modifiedName = trigger.actionClass.name;
-          if (hasNameConflict) {
-            // Find a unique name by appending (copy), (copy 2), (copy 3), etc.
-            let copyNumber = 1;
-            let candidateName = `${trigger.actionClass.name} ${t("common.duplicate_copy")}`;
-
-            while (existingActionClassNames.has(candidateName)) {
-              copyNumber++;
-              candidateName = `${trigger.actionClass.name} ${t("common.duplicate_copy_number", { copyNumber })}`;
-            }
-
-            modifiedName = candidateName;
-          }
-
-          const baseActionClassData = {
-            name: modifiedName,
-            workspace: { connect: { id: targetWorkspace.id } },
-            description: trigger.actionClass.description,
-            type: trigger.actionClass.type,
-          };
-
-          if (isSameWorkspace) {
-            return {
-              actionClass: { connect: { id: trigger.actionClass.id } },
-            };
-          } else if (trigger.actionClass.type === "code") {
-            return {
-              actionClass: {
-                connectOrCreate: {
-                  where: {
-                    key_workspaceId: {
-                      key: trigger.actionClass.key!,
-                      workspaceId: targetWorkspace.id,
-                    },
-                  },
-                  create: {
-                    ...baseActionClassData,
-                    key: trigger.actionClass.key,
-                  },
-                },
-              },
-            };
-          } else {
-            if (hasNameConflict) {
-              return {
-                actionClass: {
-                  create: {
-                    ...baseActionClassData,
-                    noCodeConfig: trigger.actionClass.noCodeConfig
-                      ? structuredClone(trigger.actionClass.noCodeConfig)
-                      : undefined,
-                  },
-                },
-              };
-            }
-            return {
-              actionClass: {
-                connectOrCreate: {
-                  where: {
-                    name_workspaceId: {
-                      name: trigger.actionClass.name,
-                      workspaceId: targetWorkspace.id,
-                    },
-                  },
-                  create: {
-                    ...baseActionClassData,
-                    noCodeConfig: trigger.actionClass.noCodeConfig
-                      ? structuredClone(trigger.actionClass.noCodeConfig)
-                      : undefined,
-                  },
-                },
-              },
-            };
-          }
-        }),
-      },
-      workspace: {
-        connect: {
-          id: targetWorkspace!.id,
-        },
-      },
-      creator: {
-        connect: {
-          id: userId,
-        },
-      },
-      owner: { connect: { id: userId } },
+    const surveyData = buildCopiedSurveyCreateData({
+      existingSurvey,
+      newSurveyId,
+      targetWorkspaceId: targetWorkspace.id,
+      userId,
+      isSameWorkspace,
       visibility: creationFacts.visibility,
-      ownershipInitialized: true,
-      surveyClosedMessage: existingSurvey.surveyClosedMessage
-        ? structuredClone(existingSurvey.surveyClosedMessage)
-        : Prisma.JsonNull,
-      singleUse: existingSurvey.singleUse ? structuredClone(existingSurvey.singleUse) : Prisma.JsonNull,
-      workspaceOverwrites: existingSurvey.workspaceOverwrites
-        ? structuredClone(existingSurvey.workspaceOverwrites)
-        : Prisma.JsonNull,
-      styling: existingSurvey.styling ? structuredClone(existingSurvey.styling) : Prisma.JsonNull,
-      // Holds no ids, so it copies to another workspace as it is.
-      showConditions: existingSurvey.showConditions
-        ? structuredClone(existingSurvey.showConditions)
-        : Prisma.DbNull,
-      // Names this survey's own blocks, endings and fields, whose ids the copy keeps.
-      startLogic: existingSurvey.startLogic ? structuredClone(existingSurvey.startLogic) : Prisma.DbNull,
-      // "replace" means "run only this survey's scripts, not the workspace's". In another workspace
-      // that would silently switch off the target's own head scripts (analytics, consent), so the
-      // copy keeps its scripts but adds them to the target's instead.
-      customHeadScriptsMode: isSameWorkspace ? existingSurvey.customHeadScriptsMode : "add",
-      ...(copiedCustomCss.customCss ? { customCss: copiedCustomCss.customCss } : {}),
-      segment: undefined,
-      followUps: {
-        createMany: {
-          data: existingSurvey.followUps.map((followUp) => ({
-            name: followUp.name,
-            trigger: followUp.trigger,
-            action: followUp.action,
-          })),
-        },
-      },
-      quotas: {
-        createMany: {
-          data:
-            isQuotasAllowed && existingQuotas.length > 0
-              ? existingQuotas.map((quota) => ({
-                  name: quota.name,
-                  logic: quota.logic,
-                  limit: quota.limit,
-                  action: quota.action,
-                  endingCardId: quota.endingCardId,
-                  countPartialSubmissions: quota.countPartialSubmissions,
-                }))
-              : [],
-        },
-      },
-    };
-
-    // Handle segment
-    if (existingSurvey.segment) {
-      if (existingSurvey.segment.isPrivate) {
-        surveyData.segment = {
-          create: {
-            title: surveyData.id!,
-            isPrivate: true,
-            filters: existingSurvey.segment.filters,
-            workspace: { connect: { id: targetWorkspace!.id } },
-          },
-        };
-      } else if (isSameWorkspace) {
-        surveyData.segment = { connect: { id: existingSurvey.segment.id } };
-      } else {
-        const existingSegmentInTargetEnvironment = await prisma.segment.findFirst({
-          where: {
-            title: existingSurvey.segment.title,
-            isPrivate: false,
-            workspaceId: targetWorkspace.id,
-          },
-        });
-
-        surveyData.segment = {
-          create: {
-            title: existingSegmentInTargetEnvironment
-              ? `${existingSurvey.segment.title}-${Date.now()}`
-              : existingSurvey.segment.title,
-            isPrivate: false,
-            filters: existingSurvey.segment.filters,
-            workspace: { connect: { id: targetWorkspace!.id } },
-          },
-        };
-      }
-    }
-
-    if (surveyData.blocks) {
-      const result = checkForInvalidMediaInBlocks(surveyData.blocks as unknown as TSurveyBlock[]);
-      if (!result.ok) {
-        throw new InvalidInputError(result.error.message);
-      }
-    }
+      copiedCustomCss,
+      copiedEmbeddedFields,
+      existingActionClasses,
+      existingQuotas,
+      isQuotasAllowed,
+      segmentInput,
+      t,
+    });
 
     const newSurvey = await prisma.$transaction(
       async (tx) => {

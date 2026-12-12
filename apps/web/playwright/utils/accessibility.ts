@@ -1,6 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
 import { prisma } from "@formbricks/database";
-import { Prisma } from "@formbricks/database/prisma";
 import { type TSurveyEnding } from "@formbricks/types/surveys/types";
 import { transformQuestionsToBlocks } from "@/app/lib/api/survey-transformation";
 import { type UsersFixture } from "../fixtures/users";
@@ -189,9 +188,9 @@ const createLinkSurvey = async (
       name,
       type: "link",
       status: "inProgress",
-      welcomeCard: buildWelcomeCard() as unknown as Prisma.InputJsonValue,
-      blocks: blocks as unknown as Prisma.InputJsonValue[],
-      endings: endings as unknown as Prisma.InputJsonValue[],
+      welcomeCard: buildWelcomeCard(),
+      blocks,
+      endings,
     },
     select: { id: true },
   });
@@ -235,7 +234,7 @@ const attachArabicLanguage = async (surveyId: string, workspaceId: string): Prom
   // the default text for keys we do not translate; rendering direction is driven by
   // the `ar` code regardless.
   const survey = await prisma.survey.findUnique({ where: { id: surveyId }, select: { blocks: true } });
-  const blocks = (survey?.blocks ?? []) as Prisma.JsonValue[];
+  const blocks = survey?.blocks ?? [];
 
   const localize = (value: unknown): unknown => {
     if (value && typeof value === "object" && "default" in (value as Record<string, unknown>)) {
@@ -258,12 +257,8 @@ const attachArabicLanguage = async (surveyId: string, workspaceId: string): Prom
       return entry;
     });
 
-  const patchedBlocks = blocks.map((block) => {
-    if (!block || typeof block !== "object") return block;
-    const b = block as Record<string, unknown>;
-    const elements = Array.isArray(b.elements) ? b.elements : [];
-    const patchedElements = elements.map((element) => {
-      if (!element || typeof element !== "object") return element;
+  const patchedBlocks: typeof blocks = blocks.map((block) => {
+    const patchedElements = block.elements.map((element) => {
       const e = { ...(element as Record<string, unknown>) };
       for (const field of I18N_FIELDS) {
         if (e[field]) e[field] = localize(e[field]);
@@ -273,12 +268,12 @@ const attachArabicLanguage = async (surveyId: string, workspaceId: string): Prom
       }
       return e;
     });
-    return { ...b, elements: patchedElements };
+    return { ...block, elements: patchedElements as typeof block.elements };
   });
 
   await prisma.survey.update({
     where: { id: surveyId },
-    data: { blocks: patchedBlocks as Prisma.InputJsonValue[], showLanguageSwitch: true },
+    data: { blocks: patchedBlocks, showLanguageSwitch: true },
   });
 };
 

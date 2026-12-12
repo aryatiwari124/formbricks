@@ -5,5 +5,12 @@
   },
   "exclude": ["node_modules", "dist"],
   "extends": "@formbricks/config-typescript/node16.json",
-  "include": ["src/**/*.ts", "types/**/*.ts", "zod/**/*.ts", "migration/**/*.ts", "vite.config.ts"]
+  "include": [
+    "json-types.ts",
+    "src/**/*.ts",
+    "types/**/*.ts",
+    "zod/**/*.ts",
+    "migration/**/*.ts",
+    "vite.config.ts"
+  ]
 }

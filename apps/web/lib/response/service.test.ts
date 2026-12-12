@@ -475,7 +475,7 @@ describe("updateResponse", () => {
 
     test("should handle null existing TTC", async () => {
       const currentResponse = createMockCurrentResponse({
-        ttc: null,
+        ttc: null as unknown as MockCurrentResponse["ttc"],
       });
 
       const responseInput = createMockResponseInput({

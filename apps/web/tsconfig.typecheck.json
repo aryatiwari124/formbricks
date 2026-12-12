@@ -1,7 +1,11 @@
 {
   "exclude": ["../../.env", ".next", "node_modules"],
   "extends": "./tsconfig.json",
-  "files": ["lib/authorization/contract.typecheck.test.ts", "lib/authzed/index.typecheck.test.ts"],
+  "files": [
+    "lib/authorization/contract.typecheck.test.ts",
+    "lib/authzed/index.typecheck.test.ts",
+    "lib/prisma-json-types.typecheck.test.ts"
+  ],
   "include": [
     "next-env.d.ts",
     "**/*.d.ts",

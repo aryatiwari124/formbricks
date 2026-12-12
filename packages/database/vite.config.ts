@@ -96,7 +96,7 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
           "src/index.ts",
           "src/scripts/upgrade-session.ts",
           "src/client.ts",
-          "src/json-types.ts",
+          "json-types.ts",
           "src/prisma.ts",
           "src/prisma-browser.ts",
           "src/prisma-adapter.ts",
@@ -105,7 +105,20 @@ export default defineConfig(async (): Promise<ViteUserConfig> => {
         entryRoot: ".",
         exclude: ["src/**/*.test.ts", "src/**/*.spec.ts", "migration/**/*"],
         insertTypesEntry: true,
-        beforeWriteFile: rewriteNodeNextDtsSpecifiers,
+        beforeWriteFile: (filePath: string, content: string) => {
+          const rewritten = rewriteNodeNextDtsSpecifiers(filePath, content);
+          const normalized = rewritten.filePath.replaceAll("\\", "/");
+          if (
+            normalized.endsWith("/dist/src/prisma.d.ts") ||
+            normalized.endsWith("/dist/src/prisma-browser.d.ts")
+          ) {
+            return {
+              filePath: rewritten.filePath,
+              content: `export type { TPrismaJsonAugmentation } from "../json-types.js";\n${rewritten.content}`,
+            };
+          }
+          return rewritten;
+        },
       }),
       copySqlMigrationsPlugin,
     ],

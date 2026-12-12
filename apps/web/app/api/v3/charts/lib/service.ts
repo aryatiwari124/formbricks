@@ -91,8 +91,8 @@ export const listChartResourceRows = ({
 export type TChartWrite = {
   name: string;
   type: TChartResourceRow["type"];
-  query: Prisma.InputJsonValue;
-  config: Prisma.InputJsonValue;
+  query: TChartResourceRow["query"];
+  config: TChartResourceRow["config"];
 };
 
 /** Create a chart; a name already used in the workspace surfaces as Prisma's unique-constraint error. */

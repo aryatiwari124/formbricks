@@ -128,7 +128,7 @@ describe("Organization Service", () => {
         },
         isAISmartToolsEnabled: false,
         displayTimeZone: null,
-        whitelabel: false,
+        whitelabel: { logoUrl: null },
       };
 
       vi.mocked(prisma.organization.findUnique).mockResolvedValue(mockOrganization);
@@ -181,7 +181,7 @@ describe("Organization Service", () => {
           },
           isAISmartToolsEnabled: false,
           displayTimeZone: null,
-          whitelabel: false,
+          whitelabel: { logoUrl: null },
         },
       ];
 
@@ -230,7 +230,7 @@ describe("Organization Service", () => {
         billing: expectedBilling,
         isAISmartToolsEnabled: false,
         displayTimeZone: null,
-        whitelabel: false,
+        whitelabel: { logoUrl: null },
       };
 
       vi.mocked(prisma.organization.create).mockResolvedValue(mockOrganization);
@@ -299,7 +299,7 @@ describe("Organization Service", () => {
         },
         isAISmartToolsEnabled: false,
         displayTimeZone: null,
-        whitelabel: false,
+        whitelabel: { logoUrl: null },
         memberships: [{ userId: "user1" }, { userId: "user2" }],
         workspaces: [
           {
@@ -340,7 +340,7 @@ describe("Organization Service", () => {
           usageCycleAnchor: expect.any(Date),
         },
         isAISmartToolsEnabled: false,
-        whitelabel: false,
+        whitelabel: { logoUrl: null },
       });
       expect(prisma.organization.update).toHaveBeenCalledWith({
         where: { id: "org1" },

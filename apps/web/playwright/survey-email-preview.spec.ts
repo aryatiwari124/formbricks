@@ -1,6 +1,5 @@
 import { expect } from "@playwright/test";
 import { prisma } from "@formbricks/database";
-import { type Prisma } from "@formbricks/database/prisma";
 import { TSurveyElementTypeEnum } from "@formbricks/types/surveys/elements";
 import {
   EMBED_SURVEY_PREVIEW_CHOICE_IDS,
@@ -25,8 +24,6 @@ const createSurveySeed = async (
   type: TSurveyElementTypeEnum = TSurveyElementTypeEnum.MultipleChoiceMulti
 ) => {
   const surveyFixture = createEmbedSurveyPreviewEmailSurvey(type);
-  const blocks = surveyFixture.blocks as unknown as Prisma.InputJsonValue[];
-  const endings = surveyFixture.endings as unknown as Prisma.InputJsonValue[];
 
   return prisma.survey.create({
     data: {
@@ -36,9 +33,9 @@ const createSurveySeed = async (
       status: "inProgress",
       type: "link",
       welcomeCard: surveyFixture.welcomeCard,
-      blocks,
-      endings,
-      styling: surveyFixture.styling,
+      blocks: surveyFixture.blocks,
+      endings: surveyFixture.endings,
+      styling: surveyFixture.styling ?? undefined,
       surveyClosedMessage: surveyFixture.surveyClosedMessage,
       isBackButtonHidden: surveyFixture.isBackButtonHidden,
       isAutoProgressingEnabled: surveyFixture.isAutoProgressingEnabled,
