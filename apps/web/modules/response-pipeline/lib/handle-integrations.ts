@@ -23,6 +23,7 @@ import { getFormattedDateTimeString } from "@/lib/utils/datetime";
 import { parseRecallInfo } from "@/lib/utils/recall";
 import { truncateText } from "@/lib/utils/strings";
 import { resolveStorageUrlAuto } from "@/modules/storage/utils";
+import { handleIntegrationFailureSafely, handleIntegrationSuccessSafely } from "./integration-failure";
 
 type TIntegrationPipelineData = {
   // Widened from five keys to cover `TEmbeddedValueResponse` (ENG-2538): the Slack path resolves
@@ -149,6 +150,38 @@ const processDataForIntegration = async (
   };
 };
 
+const INTEGRATION_FAILURE_LOG_MESSAGES: Partial<Record<TIntegrationType, string>> = {
+  googleSheets: "Error in google sheets integration",
+  slack: "Error in slack integration",
+  airtable: "Error in airtable integration",
+  notion: "Error in notion integration",
+};
+
+const runIntegrationHandler = (
+  integration: TIntegration,
+  data: TIntegrationPipelineData,
+  survey: TPipelineIntegrationSurvey,
+  displayTimeZone: string
+): Promise<Result<{ executed: boolean }, Error>> | undefined => {
+  switch (integration.type) {
+    case "googleSheets":
+      return handleGoogleSheetsIntegration(
+        integration as TIntegrationGoogleSheets,
+        data,
+        survey,
+        displayTimeZone
+      );
+    case "slack":
+      return handleSlackIntegration(integration as TIntegrationSlack, data, survey, displayTimeZone);
+    case "airtable":
+      return handleAirtableIntegration(integration as TIntegrationAirtable, data, survey, displayTimeZone);
+    case "notion":
+      return handleNotionIntegration(integration as TIntegrationNotion, data, survey);
+    default:
+      return undefined;
+  }
+};
+
 export const handleIntegrations = async (
   integrations: TIntegration[],
   data: TIntegrationPipelineData,
@@ -156,50 +189,22 @@ export const handleIntegrations = async (
   displayTimeZone: string = "UTC"
 ) => {
   for (const integration of integrations) {
-    switch (integration.type) {
-      case "googleSheets": {
-        const googleResult = await handleGoogleSheetsIntegration(
-          integration as TIntegrationGoogleSheets,
-          data,
-          survey,
-          displayTimeZone
-        );
-        if (!googleResult.ok) {
-          logger.error(googleResult.error, "Error in google sheets integration");
-        }
-        break;
-      }
-      case "slack": {
-        const slackResult = await handleSlackIntegration(
-          integration as TIntegrationSlack,
-          data,
-          survey,
-          displayTimeZone
-        );
-        if (!slackResult.ok) {
-          logger.error(slackResult.error, "Error in slack integration");
-        }
-        break;
-      }
-      case "airtable": {
-        const airtableResult = await handleAirtableIntegration(
-          integration as TIntegrationAirtable,
-          data,
-          survey,
-          displayTimeZone
-        );
-        if (!airtableResult.ok) {
-          logger.error(airtableResult.error, "Error in airtable integration");
-        }
-        break;
-      }
-      case "notion": {
-        const notionResult = await handleNotionIntegration(integration as TIntegrationNotion, data, survey);
-        if (!notionResult.ok) {
-          logger.error(notionResult.error, "Error in notion integration");
-        }
-        break;
-      }
+    const result = await runIntegrationHandler(integration, data, survey, displayTimeZone);
+    if (!result) continue;
+
+    if (!result.ok) {
+      logger.error(
+        result.error,
+        INTEGRATION_FAILURE_LOG_MESSAGES[integration.type] ?? "Error in integration"
+      );
+      await handleIntegrationFailureSafely({
+        integration,
+        surveyId: data.surveyId,
+        surveyName: survey.name,
+        error: result.error,
+      });
+    } else if (result.data.executed) {
+      await handleIntegrationSuccessSafely(integration, data.surveyId);
     }
   }
 };
@@ -209,11 +214,13 @@ const handleAirtableIntegration = async (
   data: TIntegrationPipelineData,
   survey: TPipelineIntegrationSurvey,
   displayTimeZone: string
-): Promise<Result<void, Error>> => {
+): Promise<Result<{ executed: boolean }, Error>> => {
   try {
+    let executed = false;
     if (integration.config.data.length > 0) {
       for (const element of integration.config.data) {
         if (element.surveyId === data.surveyId) {
+          executed = true;
           const values = await processDataForIntegration(
             "airtable",
             data,
@@ -228,7 +235,7 @@ const handleAirtableIntegration = async (
 
     return {
       ok: true,
-      data: undefined,
+      data: { executed },
     };
   } catch (err) {
     return {
@@ -243,11 +250,13 @@ const handleGoogleSheetsIntegration = async (
   data: TIntegrationPipelineData,
   survey: TPipelineIntegrationSurvey,
   displayTimeZone: string
-): Promise<Result<void, Error>> => {
+): Promise<Result<{ executed: boolean }, Error>> => {
   try {
+    let executed = false;
     if (integration.config.data.length > 0) {
       for (const element of integration.config.data) {
         if (element.surveyId === data.surveyId) {
+          executed = true;
           const values = await processDataForIntegration(
             "googleSheets",
             data,
@@ -267,7 +276,7 @@ const handleGoogleSheetsIntegration = async (
 
     return {
       ok: true,
-      data: undefined,
+      data: { executed },
     };
   } catch (err) {
     return {
@@ -282,11 +291,13 @@ const handleSlackIntegration = async (
   data: TIntegrationPipelineData,
   survey: TPipelineIntegrationSurvey,
   displayTimeZone: string
-): Promise<Result<void, Error>> => {
+): Promise<Result<{ executed: boolean }, Error>> => {
   try {
+    let executed = false;
     if (integration.config.data.length > 0) {
       for (const element of integration.config.data) {
         if (element.surveyId === data.surveyId) {
+          executed = true;
           const values = await processDataForIntegration(
             "slack",
             data,
@@ -307,7 +318,7 @@ const handleSlackIntegration = async (
 
     return {
       ok: true,
-      data: undefined,
+      data: { executed },
     };
   } catch (err) {
     return {
@@ -435,11 +446,13 @@ const handleNotionIntegration = async (
   integration: TIntegrationNotion,
   data: TIntegrationPipelineData,
   surveyData: TPipelineIntegrationSurvey
-): Promise<Result<void, Error>> => {
+): Promise<Result<{ executed: boolean }, Error>> => {
   try {
+    let executed = false;
     if (integration.config.data.length > 0) {
       for (const element of integration.config.data) {
         if (element.surveyId === data.surveyId) {
+          executed = true;
           const properties = buildNotionPayloadProperties(element.mapping, data, surveyData);
           await writeNotionData(element.databaseId, properties, integration.config);
         }
@@ -448,7 +461,7 @@ const handleNotionIntegration = async (
 
     return {
       ok: true,
-      data: undefined,
+      data: { executed },
     };
   } catch (err) {
     return {

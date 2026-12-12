@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ZIntegrationBase, ZIntegrationBaseSurveyData } from "./shared-types";
+import { ZIntegrationBase, ZIntegrationBaseSurveyData, ZIntegrationLastError } from "./shared-types";
 
 export const ZIntegrationNotionCredential = z.object({
   access_token: z.string(),
@@ -63,6 +63,7 @@ export type TIntegrationNotionConfigData = z.infer<typeof ZIntegrationNotionConf
 export const ZIntegrationNotionConfig = z.object({
   key: ZIntegrationNotionCredential,
   data: z.array(ZIntegrationNotionConfigData),
+  lastError: ZIntegrationLastError.optional(),
 });
 
 export type TIntegrationNotionConfig = z.infer<typeof ZIntegrationNotionConfig>;

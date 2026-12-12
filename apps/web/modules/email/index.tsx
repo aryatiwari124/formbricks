@@ -1,5 +1,6 @@
 import {
   type TAttachmentExportFailureReason,
+  type TIntegrationFailureEmailReason,
   type TRetentionNoticeArchivedSurvey,
   type TRetentionNoticeResponseDeletion,
   renderAccountDeletedEmail,
@@ -9,6 +10,7 @@ import {
   renderEmailCustomizationPreviewEmail,
   renderEmbedSurveyPreviewEmail,
   renderForgotPasswordEmail,
+  renderIntegrationFailedEmail,
   renderInviteAcceptedEmail,
   renderInviteEmail,
   renderLinkSurveyEmail,
@@ -737,5 +739,51 @@ export const sendLinkSurveyToVerifiedEmail = async (
     subject: t("emails.verified_link_survey_email_subject"),
     html,
     rateLimit,
+  });
+};
+
+export const sendIntegrationFailedEmail = async ({
+  email,
+  locale,
+  organizationId,
+  workspaceId,
+  surveyId,
+  surveyName,
+  integrationName,
+  integrationSlug,
+  reason,
+}: Readonly<{
+  email: string;
+  locale: TUserLocale;
+  organizationId: string;
+  workspaceId: string;
+  surveyId: string;
+  surveyName: string;
+  integrationName: string;
+  integrationSlug: string;
+  reason: TIntegrationFailureEmailReason;
+}>): Promise<boolean> => {
+  const t = await getTranslate(locale);
+  const safeSurveyName = toEmailDisplayText(surveyName, t("common.survey"));
+  const settingsLink = `${WEBAPP_URL}/workspaces/${workspaceId}/settings/workspace/integrations/${integrationSlug}`;
+  const html = await renderIntegrationFailedEmail({
+    integrationName,
+    surveyName: safeSurveyName,
+    reason,
+    settingsLink,
+    t,
+    ...legalProps,
+  });
+
+  return await sendEmail({
+    emailType: "integration_failed",
+    auditContext: { trigger: "system", organizationId, surveyId },
+    to: email,
+    subject: t("emails.integration_failed_email_subject", {
+      integrationName,
+      surveyName: safeSurveyName,
+    }),
+    html,
+    rateLimit: { organizationId },
   });
 };

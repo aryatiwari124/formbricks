@@ -20,6 +20,7 @@ export type CustomCacheNamespace =
   | "account_deletion"
   | "analytics"
   | "billing"
+  | "integration"
   | "oauth"
   | "github"
   | "sso_recovery";

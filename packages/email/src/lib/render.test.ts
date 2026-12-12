@@ -17,6 +17,7 @@ import {
   renderEmbedSurveyPreviewEmail,
   renderFollowUpEmail,
   renderForgotPasswordEmail,
+  renderIntegrationFailedEmail,
   renderInviteAcceptedEmail,
   renderInviteEmail,
   renderLinkSurveyEmail,
@@ -124,6 +125,10 @@ const renderers: [string, () => Promise<string>][] = [
       renderEmailCustomizationPreviewEmail({ ...exampleData.emailCustomizationPreviewEmail, ...legal, t }),
   ],
   ["renderFollowUpEmail", () => renderFollowUpEmail({ ...exampleData.followUpEmail, ...legal, t })],
+  [
+    "renderIntegrationFailedEmail",
+    () => renderIntegrationFailedEmail({ ...exampleData.integrationFailedEmail, ...legal, t }),
+  ],
 ];
 
 describe.each(renderers)("%s", (_name, renderEmail) => {

@@ -14,6 +14,7 @@ interface CardProps {
   description: string;
   icon?: React.ReactNode;
   connected?: boolean;
+  hasError?: boolean;
   statusText?: string;
   /**
    * Gates the connect/manage action only. The docs link stays live: it points at public
@@ -59,6 +60,29 @@ const CardAction = ({ href, text, newTab, disabled, variant }: Readonly<CardActi
     </Button>
   );
 
+const renderStatusDot = (hasError?: boolean, connected?: boolean) => {
+  if (hasError) {
+    return (
+      <span className="relative mr-1 flex size-2">
+        <span className="relative inline-flex size-2 rounded-full bg-red-500"></span>
+      </span>
+    );
+  }
+  if (connected === true) {
+    return (
+      <span className="relative mr-1 flex size-2">
+        <span className="absolute inline-flex h-full w-full animate-ping-slow rounded-full bg-green-500 opacity-75"></span>
+        <span className="relative inline-flex size-2 rounded-full bg-green-500"></span>
+      </span>
+    );
+  }
+  return (
+    <span className="relative mr-1 flex size-2">
+      <span className="relative inline-flex size-2 rounded-full bg-slate-400"></span>
+    </span>
+  );
+};
+
 export const Card: React.FC<CardProps> = ({
   connectText,
   connectHref,
@@ -70,22 +94,19 @@ export const Card: React.FC<CardProps> = ({
   description,
   icon,
   connected,
+  hasError,
   statusText,
   disabled,
 }) => (
   <div className="relative rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs">
     {connected != undefined && statusText != undefined && (
-      <div className="absolute top-4 right-4 flex items-center rounded-sm bg-slate-100 px-2 py-1 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-        {connected === true ? (
-          <span className="relative mr-1 flex size-2">
-            <span className="absolute inline-flex h-full w-full animate-ping-slow rounded-full bg-green-500 opacity-75"></span>
-            <span className="relative inline-flex size-2 rounded-full bg-green-500"></span>
-          </span>
-        ) : (
-          <span className="relative mr-1 flex size-2">
-            <span className="relative inline-flex size-2 rounded-full bg-slate-400"></span>
-          </span>
-        )}
+      <div
+        className={`absolute top-4 right-4 flex items-center rounded-sm px-2 py-1 text-xs ${
+          hasError
+            ? "bg-red-50 text-red-700"
+            : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+        }`}>
+        {renderStatusDot(hasError, connected)}
         {statusText}
       </div>
     )}

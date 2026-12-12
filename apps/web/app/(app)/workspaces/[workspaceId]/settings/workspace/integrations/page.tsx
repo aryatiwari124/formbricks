@@ -56,6 +56,15 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
   const isIntegrationConnected = (type: TIntegrationType) =>
     integrations.some((integration) => integration.type === type);
 
+  const hasIntegrationError = (type: TIntegrationType) =>
+    Boolean(integrations.find((integration) => integration.type === type)?.config.lastError);
+
+  const getIntegrationStatusText = (type: TIntegrationType, connected: boolean) => {
+    if (!connected) return t("common.not_connected");
+    if (hasIntegrationError(type)) return t("workspace.integrations.failing_status");
+    return t("common.connected");
+  };
+
   if (isBilling) {
     return redirect(getBillingFallbackPath(workspace.organizationId, IS_FORMBRICKS_CLOUD));
   }
@@ -107,7 +116,8 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
       description: t("workspace.integrations.google_sheet_integration_description"),
       icon: <Image src={GoogleSheetsLogo} alt="Google sheets Logo" />,
       connected: isGoogleSheetsIntegrationConnected,
-      statusText: isGoogleSheetsIntegrationConnected ? t("common.connected") : t("common.not_connected"),
+      hasError: hasIntegrationError("googleSheets"),
+      statusText: getIntegrationStatusText("googleSheets", isGoogleSheetsIntegrationConnected),
       disabled: isReadOnly,
     },
     {
@@ -121,7 +131,8 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
       description: t("workspace.integrations.airtable_integration_description"),
       icon: <Image src={AirtableLogo} alt="Airtable Logo" />,
       connected: isAirtableIntegrationConnected,
-      statusText: isAirtableIntegrationConnected ? t("common.connected") : t("common.not_connected"),
+      hasError: hasIntegrationError("airtable"),
+      statusText: getIntegrationStatusText("airtable", isAirtableIntegrationConnected),
       disabled: isReadOnly,
     },
     {
@@ -135,7 +146,8 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
       description: t("workspace.integrations.slack_integration_description"),
       icon: <Image src={SlackLogo} alt="Slack Logo" />,
       connected: isSlackIntegrationConnected,
-      statusText: isSlackIntegrationConnected ? t("common.connected") : t("common.not_connected"),
+      hasError: hasIntegrationError("slack"),
+      statusText: getIntegrationStatusText("slack", isSlackIntegrationConnected),
       disabled: isReadOnly,
     },
     {
@@ -177,7 +189,8 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
       description: t("workspace.integrations.notion_integration_description"),
       icon: <Image src={notionLogo} alt="Notion Logo" />,
       connected: isNotionIntegrationConnected,
-      statusText: isNotionIntegrationConnected ? t("common.connected") : t("common.not_connected"),
+      hasError: hasIntegrationError("notion"),
+      statusText: getIntegrationStatusText("notion", isNotionIntegrationConnected),
       disabled: isReadOnly,
     },
     {
@@ -228,6 +241,7 @@ const Page = async (props: { readonly params: Promise<{ workspaceId: string }> }
             description={card.description}
             icon={card.icon}
             connected={card.connected}
+            hasError={"hasError" in card ? card.hasError : undefined}
             statusText={card.statusText}
             disabled={card.disabled}
           />

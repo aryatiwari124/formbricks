@@ -10,6 +10,7 @@ import {
   sendDeleteAccountConfirmationEmail,
   sendEmailCustomizationPreviewEmail,
   sendEmbedSurveyPreviewEmail,
+  sendIntegrationFailedEmail,
   sendInviteAcceptedEmail,
   sendInviteMemberEmail,
   sendLinkSurveyToVerifiedEmail,
@@ -54,6 +55,7 @@ vi.mock("@formbricks/email", () => ({
   renderEmailCustomizationPreviewEmail: async () => "html",
   renderEmbedSurveyPreviewEmail: async () => "html",
   renderForgotPasswordEmail: async () => "html",
+  renderIntegrationFailedEmail: async () => "html",
   renderInviteAcceptedEmail: vi.fn(async () => "html"),
   renderInviteEmail: async () => "html",
   renderLinkSurveyEmail: async () => "html",
@@ -184,6 +186,21 @@ const senders: [string, () => Promise<unknown>][] = [
         { organizationId: "organization", actorUserId: "creator", externalRecipient: true }
       ),
   ],
+  [
+    "integration_failed",
+    () =>
+      sendIntegrationFailedEmail({
+        email,
+        locale,
+        organizationId: "organization",
+        workspaceId: "workspace",
+        surveyId: "survey",
+        surveyName: "Survey",
+        integrationName: "Google Sheets",
+        integrationSlug: "google-sheets",
+        reason: "insufficient_permissions",
+      }),
+  ],
 ];
 
 describe("email source attribution", () => {
@@ -218,6 +235,7 @@ describe("email source attribution", () => {
     ["customization_preview", { actorUserId: "user" }],
     ["verified_survey_link", { surveyId: "survey", organizationId: "organization" }],
     ["attachment_export", { actorUserId: "user", organizationId: "organization", surveyId: "survey" }],
+    ["integration_failed", { organizationId: "organization", surveyId: "survey" }],
   ] as const)("preserves %s source identifiers", async (emailType, expectedContext) => {
     const [, send] = senders.find(([type]) => type === emailType)!;
     await send();

@@ -1,5 +1,25 @@
 import { z } from "zod";
 
+export const ZIntegrationErrorReason = z.enum([
+  "auth_revoked",
+  "insufficient_permissions",
+  "resource_not_found",
+  "rate_limited",
+  "unknown",
+]);
+
+export type TIntegrationErrorReason = z.infer<typeof ZIntegrationErrorReason>;
+
+export const ZIntegrationLastError = z.object({
+  reason: ZIntegrationErrorReason,
+  occurredAt: z.string(),
+  lastNotifiedAt: z.string().optional(),
+  surveyId: z.string().optional(),
+  surveyName: z.string().optional(),
+});
+
+export type TIntegrationLastError = z.infer<typeof ZIntegrationLastError>;
+
 export const ZIntegrationBase = z.object({
   id: z.string(),
   workspaceId: z.cuid2(),

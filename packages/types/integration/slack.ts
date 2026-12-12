@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ZIntegrationBase, ZIntegrationBaseSurveyData } from "./shared-types";
+import { ZIntegrationBase, ZIntegrationBaseSurveyData, ZIntegrationLastError } from "./shared-types";
 
 export const ZIntegrationSlackConfigData = z
   .object({
@@ -30,6 +30,7 @@ export type TIntegrationSlackCredential = z.infer<typeof ZIntegrationSlackCreden
 export const ZIntegrationSlackConfig = z.object({
   key: ZIntegrationSlackCredential,
   data: z.array(ZIntegrationSlackConfigData),
+  lastError: ZIntegrationLastError.optional(),
 });
 
 export type TIntegrationSlackConfig = z.infer<typeof ZIntegrationSlackConfig>;

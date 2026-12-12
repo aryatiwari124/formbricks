@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { redactIntegrationCredentials, withStoredIntegrationKey } from "./redact-credentials";
+import {
+  redactIntegrationCredentials,
+  withStoredIntegrationKey,
+  withStoredIntegrationLastError,
+} from "./redact-credentials";
 
 describe("redactIntegrationCredentials", () => {
   // Regression: these objects are passed to "use client" wrappers, so anything left in them ends up in
@@ -140,5 +144,43 @@ describe("withStoredIntegrationKey", () => {
     const incoming = { type: "notion", config: { key: { access_token: "fresh" }, data: [] } };
 
     expect(withStoredIntegrationKey(incoming, storedValue)).toEqual(incoming);
+  });
+});
+
+describe("withStoredIntegrationLastError", () => {
+  const lastError = {
+    reason: "insufficient_permissions",
+    occurredAt: "2026-12-12T00:00:00.000Z",
+    surveyId: "s1",
+  };
+
+  test("preserves stored lastError when the failing survey mapping is still present", () => {
+    const incoming: { config: { data: Array<{ surveyId: string }>; lastError?: typeof lastError } } = {
+      config: { data: [{ surveyId: "s1" }] },
+    };
+    const result = withStoredIntegrationLastError(incoming, { config: { lastError } });
+
+    expect(result.config.lastError).toEqual(lastError);
+  });
+
+  test("drops lastError when the failing survey mapping is removed", () => {
+    const incoming = { config: { data: [{ surveyId: "s2" }], lastError } };
+    const result = withStoredIntegrationLastError(incoming, { config: { lastError } });
+
+    expect(result.config.lastError).toBeUndefined();
+  });
+
+  test("preserves stored lastError when no surveyId is attached to the error", () => {
+    const workspaceWideError = { reason: "auth_revoked", occurredAt: "2026-12-12T00:00:00.000Z" };
+    const incoming: {
+      config: { data: Array<{ surveyId: string }>; lastError?: typeof workspaceWideError };
+    } = {
+      config: { data: [] },
+    };
+    const result = withStoredIntegrationLastError(incoming, {
+      config: { lastError: workspaceWideError },
+    });
+
+    expect(result.config.lastError).toEqual(workspaceWideError);
   });
 });

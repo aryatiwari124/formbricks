@@ -129,6 +129,7 @@ export const emailRateLimits: Record<TEmailType, TEmailRateLimit> = {
   verified_survey_link: visitorRequestedSurveyLink,
   survey_follow_up: externalSurveyEmail,
   workflow_email: externalSurveyEmail,
+  integration_failed: { organization: limit(50, DAY) },
 };
 
 type TEmailRateLimitScope =

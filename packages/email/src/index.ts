@@ -23,6 +23,10 @@ export { LinkSurveyEmail } from "../emails/survey/link-survey-email";
 export { EmbedSurveyPreviewEmail } from "../emails/survey/embed-survey-preview-email";
 export { ResponseFinishedEmail } from "../emails/survey/response-finished-email";
 export { EmailCustomizationPreviewEmail } from "../emails/general/email-customization-preview-email";
+export {
+  IntegrationFailedEmail,
+  type TIntegrationFailureEmailReason,
+} from "../emails/general/integration-failed-email";
 export { FollowUpEmail } from "../emails/survey/follow-up-email";
 
 export { EmailButton } from "./components/email-button";
@@ -50,6 +54,7 @@ export {
   renderResponseFinishedEmail,
   renderEmailCustomizationPreviewEmail,
   renderFollowUpEmail,
+  renderIntegrationFailedEmail,
 } from "./lib/render";
 
 export {

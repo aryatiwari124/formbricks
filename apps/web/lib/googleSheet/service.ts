@@ -235,6 +235,9 @@ const authorize = async (googleSheetIntegrationData: TIntegrationGoogleSheets) =
         data: googleSheetIntegrationData.config?.data ?? [],
         email: googleSheetIntegrationData.config?.email ?? "",
         key: mergedCredentials,
+        ...(googleSheetIntegrationData.config?.lastError
+          ? { lastError: googleSheetIntegrationData.config.lastError }
+          : {}),
       },
     });
 

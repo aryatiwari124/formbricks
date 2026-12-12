@@ -10,6 +10,7 @@ import { TSurvey } from "@formbricks/types/surveys/types";
 import { TUserLocale } from "@formbricks/types/user";
 import { deleteIntegrationAction } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/actions";
 import { AddIntegrationModal } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/airtable/components/AddIntegrationModal";
+import { IntegrationErrorBanner } from "@/app/(app)/workspaces/[workspaceId]/settings/workspace/integrations/components/IntegrationErrorBanner";
 import { timeSince } from "@/lib/time";
 import { getFormattedErrorMessage } from "@/lib/utils/error-message";
 import { RestrictedSurveyHint } from "@/modules/survey/visibility/components/restricted-survey-hint";
@@ -89,6 +90,13 @@ export const ManageIntegration = ({
     : { isEditMode: false as const };
   return (
     <div className="mt-6 flex w-full flex-col items-center justify-center p-6">
+      {airtableIntegration.config.lastError &&
+        !(showReconnectButton && airtableIntegration.config.lastError.reason === "auth_revoked") && (
+          <IntegrationErrorBanner
+            lastError={airtableIntegration.config.lastError}
+            onReconnect={handleAirtableAuthorization}
+          />
+        )}
       {showReconnectButton && (
         <Alert variant="warning" size="small" className="mb-4 w-full" role="status">
           <AlertDescription>{t("workspace.integrations.reconnect_button_description")}</AlertDescription>

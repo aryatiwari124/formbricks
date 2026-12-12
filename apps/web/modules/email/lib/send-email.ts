@@ -44,7 +44,8 @@ export type TEmailType =
   | "customization_preview"
   | "verified_survey_link"
   | "survey_follow_up"
-  | "workflow_email";
+  | "workflow_email"
+  | "integration_failed";
 
 interface SendEmailDataProps {
   emailType: TEmailType;

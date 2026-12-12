@@ -58,6 +58,13 @@ export const ZIntegrationInput = z.discriminatedUnion("type", [
 ]);
 export type TIntegrationInput = z.infer<typeof ZIntegrationInput>;
 
+export {
+  type TIntegrationErrorReason,
+  type TIntegrationLastError,
+  ZIntegrationErrorReason,
+  ZIntegrationLastError,
+} from "./shared-types";
+
 export const ZIntegrationItem = z.object({
   name: z.string(),
   id: z.string(),

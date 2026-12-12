@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ZIntegrationBase, ZIntegrationBaseSurveyData } from "./shared-types";
+import { ZIntegrationBase, ZIntegrationBaseSurveyData, ZIntegrationLastError } from "./shared-types";
 
 export const ZGoogleCredential = z.object({
   scope: z.string(),
@@ -24,6 +24,7 @@ export const ZIntegrationGoogleSheetsConfig = z.object({
   key: ZGoogleCredential,
   data: z.array(ZIntegrationGoogleSheetsConfigData),
   email: z.email(),
+  lastError: ZIntegrationLastError.optional(),
 });
 
 export type TIntegrationGoogleSheetsConfig = z.infer<typeof ZIntegrationGoogleSheetsConfig>;
