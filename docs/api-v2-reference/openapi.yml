@@ -6125,23 +6125,22 @@ components:
           type:
             - string
             - "null"
+          minLength: 1
+          maxLength: 255
           description: Display name for the attribute
           example: Email Address
         description:
           type:
             - string
             - "null"
+          maxLength: 1000
           description: Description of the attribute
           example: The user's email address
-        key:
-          type: string
-          description: The attribute identifier used in the system
-          example: email
       required:
         - name
         - description
-        - key
-      description: A contact attribute key to update.
+      additionalProperties: false
+      description: A contact attribute key to update. Key cannot be changed.
     webhookId:
       type: string
       description: The ID of the webhook

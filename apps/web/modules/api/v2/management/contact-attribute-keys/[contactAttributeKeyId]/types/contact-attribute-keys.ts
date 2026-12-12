@@ -15,9 +15,32 @@ export const ZContactAttributeKeyIdSchema = z
 export const ZContactAttributeKeyUpdateSchema = ZContactAttributeKey.pick({
   name: true,
   description: true,
-}).meta({
-  id: "contactAttributeKeyUpdate",
-  description: "A contact attribute key to update. Key cannot be changed.",
-});
+})
+  .extend({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Name cannot be empty")
+      .max(255)
+      .nullable()
+      .meta({
+        example: "Email Address",
+      })
+      .describe("Display name for the attribute"),
+    description: z
+      .string()
+      .trim()
+      .max(1000)
+      .nullable()
+      .meta({
+        example: "The user's email address",
+      })
+      .describe("Description of the attribute"),
+  })
+  .strict()
+  .meta({
+    id: "contactAttributeKeyUpdate",
+    description: "A contact attribute key to update. Key cannot be changed.",
+  });
 
 export type TContactAttributeKeyUpdateSchema = z.infer<typeof ZContactAttributeKeyUpdateSchema>;
